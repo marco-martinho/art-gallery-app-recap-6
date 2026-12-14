@@ -1,4 +1,3 @@
-
 # Agent security baseline
 
 Settings that this project has before I start working with a coding agent.
@@ -14,4 +13,3 @@ Settings that this project has before I start working with a coding agent.
 - [ ] I never paste a real secret or token into a prompt
 - [ ] I read new MCP servers, skills, hooks and dependencies before I install them
 - [ ] I manually code review every PR and understand the code Claude wrote
-

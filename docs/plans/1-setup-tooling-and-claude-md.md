@@ -62,23 +62,23 @@ Status: approved
 
 ## Files
 
-| Action | File |
-|---|---|
-| Create | `CLAUDE.md`, `eslint.config.js`, `.prettierignore`, `src/App.test.tsx` (only if needed, see decision 1) |
-| Modify | `package.json`, `package-lock.json`, `vite.config.ts`, `.gitignore` |
-| Possibly | existing files that Prettier reformats (separate commit) |
+| Action   | File                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| Create   | `CLAUDE.md`, `eslint.config.js`, `.prettierignore`, `src/App.test.tsx` (only if needed, see decision 1) |
+| Modify   | `package.json`, `package-lock.json`, `vite.config.ts`, `.gitignore`                                     |
+| Possibly | existing files that Prettier reformats (separate commit)                                                |
 
 ## Verification per acceptance criterion
 
-| AC | Check |
-|---|---|
-| 1, 2 | Review `CLAUDE.md`: the four headings are there, and Off limits contains the four required rules. |
-| 3 | `npm run test:run` exits 0 and does not enter watch mode. |
-| 4 | `rm -rf coverage && npm run coverage`, then `coverage/lcov.info` exists. |
-| 5 | `npm run lint` exits 0. An unused variable added on purpose makes it fail; revert it afterwards. |
-| 6 | `npm run format:check` exits 0. A badly formatted file makes it fail, and `npm run format` fixes it. |
-| 7 | After a coverage run, `git status` does not show `coverage/`. |
-| 8 | `check`, `lint`, `test:run`, `coverage`, `format:check` and `build` all exit 0. |
+| AC   | Check                                                                                                |
+| ---- | ---------------------------------------------------------------------------------------------------- |
+| 1, 2 | Review `CLAUDE.md`: the four headings are there, and Off limits contains the four required rules.    |
+| 3    | `npm run test:run` exits 0 and does not enter watch mode.                                            |
+| 4    | `rm -rf coverage && npm run coverage`, then `coverage/lcov.info` exists.                             |
+| 5    | `npm run lint` exits 0. An unused variable added on purpose makes it fail; revert it afterwards.     |
+| 6    | `npm run format:check` exits 0. A badly formatted file makes it fail, and `npm run format` fixes it. |
+| 7    | After a coverage run, `git status` does not show `coverage/`.                                        |
+| 8    | `check`, `lint`, `test:run`, `coverage`, `format:check` and `build` all exit 0.                      |
 
 ## Conventions to follow
 
