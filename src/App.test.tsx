@@ -67,6 +67,18 @@ test("displays all art pieces on the route /art-pieces", async () => {
   expect(fetchSpy).toHaveBeenCalledWith(API_URL);
 });
 
+test("displays a random spotlight art piece on the route /", async () => {
+  mockFetchSuccess();
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+
+  expect(
+    await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toHaveAttribute("src", "https://example.com/rough-waves.jpg");
+  expect(screen.getByText("Ogata Kōrin")).toBeInTheDocument();
+});
+
 test("displays a loading state while the art pieces are being fetched", () => {
   vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
 

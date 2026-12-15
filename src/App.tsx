@@ -5,6 +5,7 @@ import useSWR from "swr";
 
 import { fetcher } from "./fetcher";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
+import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
 import type { ArtPiece } from "./types";
 
 const ART_API_URL = "https://example-apis.vercel.app/api/art";
@@ -33,6 +34,7 @@ function AppContent({ artPieces, error }: AppContentProps) {
 
   return (
     <Routes>
+      <Route path="/" element={<SpotlightPage artPieces={artPieces} />} />
       <Route
         path="/art-pieces"
         element={<GalleryPage artPieces={artPieces} />}
