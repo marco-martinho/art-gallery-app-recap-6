@@ -1,3 +1,52 @@
+/* ==========================================================================
+   Design tokens
+   ========================================================================== */
+
+:root {
+  /* Colors: a warm gallery wall, ink for text, one accent */
+  --color-wall: #f3efe7;
+  --color-mat: #fbf9f4;
+  --color-ink: #1f1c18;
+  --color-ink-muted: #6b6358;
+  --color-rule: #d9d2c5;
+  --color-accent: #8c3b2a;
+
+  /* Typography */
+  --font-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(2.5rem, 6vw, 4rem);
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  /* Layout */
+  --content-width: 72rem;
+
+  /* Depth and motion */
+  --shadow-frame:
+    0 1px 2px rgb(31 28 24 / 0.08), 0 8px 24px -12px rgb(31 28 24 / 0.25);
+  --shadow-frame-raised:
+    0 2px 4px rgb(31 28 24 / 0.1), 0 20px 40px -16px rgb(31 28 24 / 0.35);
+  --duration-base: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
 *,
 *::before,
 *::after {
@@ -6,16 +55,71 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
   line-height: 1.5;
-  color: #222;
-  background: #f6f4ef;
+  color: var(--color-ink);
+  background: var(--color-wall);
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 60rem;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 1rem 1rem 5rem;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+/* ==========================================================================
+   App shell
+   ========================================================================== */
+
+.site-header {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.site-header__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  letter-spacing: 0.02em;
+}
+
+.status-message {
+  margin: var(--space-6) auto;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Page header
+   ========================================================================== */
+
+.page-header {
+  margin-bottom: var(--space-5);
+}
+
+.page-header__eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.page-header__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
 }
 
 nav {
@@ -40,10 +144,15 @@ nav a.active {
   text-decoration: underline;
 }
 
+/* ==========================================================================
+   Gallery: art list and matted art piece previews
+   ========================================================================== */
+
 .art-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-6) var(--space-5);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -53,17 +162,63 @@ nav a.active {
   margin: 0;
 }
 
+/* The frame shows the whole artwork on a mat, whatever its proportions */
+.art-piece__frame {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--color-mat);
+  box-shadow: var(--shadow-frame);
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.art-piece:hover .art-piece__frame {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-frame-raised);
+}
+
 .art-piece img {
   display: block;
   width: 100%;
-  height: 14rem;
-  object-fit: cover;
-  border-radius: 0.5rem;
+  height: 100%;
+  object-fit: contain;
 }
 
-.art-piece h2,
-.art-piece p {
-  margin: 0.25rem 0 0;
+/* Wall label */
+.art-piece__label {
+  margin-top: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-rule);
+}
+
+.art-piece__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.art-piece__artist {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-piece__frame {
+    transition: none;
+  }
+
+  .art-piece:hover .art-piece__frame {
+    transform: none;
+  }
 }
 
 .spotlight img {
