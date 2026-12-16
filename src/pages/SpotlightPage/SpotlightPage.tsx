@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Spotlight from "../../components/Spotlight/Spotlight";
 import type { ArtPiece, ArtPieceInfo } from "../../types";
@@ -9,15 +9,34 @@ type SpotlightPageProps = {
   artPieces: ArtPiece[];
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
+  // The piece picked earlier in this session, kept in App
+  spotlightSlug?: string;
+  onSpotlightPick: (slug: string) => void;
 };
 
 export default function SpotlightPage({
   artPieces,
   artPiecesInfo,
   onToggleFavorite,
+  spotlightSlug,
+  onSpotlightPick,
 }: SpotlightPageProps) {
-  // The lazy initializer picks the piece on mount; re-renders keep it.
-  const [spotlightPiece] = useState(() => getRandomArtPiece(artPieces));
+  // The lazy initializer runs on mount; re-renders keep the piece. Leaving
+  // the page unmounts it, so the piece picked earlier comes from App, and a
+  // new one is picked only the first time (or if it left the collection).
+  const [spotlightPiece] = useState(
+    () =>
+      artPieces.find((piece) => piece.slug === spotlightSlug) ??
+      getRandomArtPiece(artPieces)
+  );
+  const spotlightPieceSlug = spotlightPiece?.slug;
+
+  // Tells App which piece is shown, so coming back shows it again
+  useEffect(() => {
+    if (spotlightPieceSlug && spotlightPieceSlug !== spotlightSlug) {
+      onSpotlightPick(spotlightPieceSlug);
+    }
+  }, [spotlightPieceSlug, spotlightSlug, onSpotlightPick]);
 
   return (
     <section className="page">

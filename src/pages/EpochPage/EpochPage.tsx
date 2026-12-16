@@ -30,6 +30,7 @@ export default function EpochPage({ artPieces }: EpochPageProps) {
             <Link
               className="epoch-card__link"
               to={`/art-periods/${period.slug}`}
+              state={{ from: "/epoch" }}
             >
               <div className="epoch-card__frame">
                 {artPiece ? (

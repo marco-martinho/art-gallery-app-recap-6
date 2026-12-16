@@ -614,6 +614,15 @@ main {
     box-shadow var(--duration-base) var(--ease-out);
 }
 
+/* The Back button is glass like the cards: the same blur behind it. No
+   sheen: across a tile this small it would cover half the button and lighten
+   it, so the plain card black shows, as on most of a card's surface. */
+.back-button {
+  background: var(--card-black);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
+}
+
 .pager__button::after,
 .back-button::after {
   content: "";
@@ -621,6 +630,15 @@ main {
   inset: 3px;
   border: var(--card-line);
   pointer-events: none;
+}
+
+/* Click: the inner frame turns white while pressed, as on the cards */
+.back-button::after {
+  transition: border-color var(--duration-base) var(--ease-out);
+}
+
+.back-button:active::after {
+  border-color: #fff;
 }
 
 .pager__button:hover,
@@ -637,7 +655,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .pager__button,
-  .back-button {
+  .back-button,
+  .back-button::after {
     transition: none;
   }
 
@@ -659,6 +678,17 @@ main {
 
 .back-button {
   margin-bottom: var(--space-4);
+}
+
+/* Period page: Back sits over the cards, on the left of the pager's row
+   (same height and margin). The list and the empty message start below it. */
+.epoch-details-page .back-button {
+  float: left;
+}
+
+.epoch-details-page .art-list,
+.epoch-details-page .status-message {
+  clear: both;
 }
 
 /* Not clickable, so it has no hover lift or click effect */
@@ -765,6 +795,18 @@ main {
 .spotlight-card {
   width: min(100%, 32rem);
   margin: 0 auto;
+}
+
+/* The whole card is a link to its details page */
+.spotlight__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.spotlight__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
 }
 
 .spotlight__frame {

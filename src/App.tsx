@@ -21,6 +21,8 @@ type AppContentProps = {
   error: Error | undefined;
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
+  spotlightSlug: string | undefined;
+  onSpotlightPick: (slug: string) => void;
 };
 
 function AppContent({
@@ -28,6 +30,8 @@ function AppContent({
   error,
   artPiecesInfo,
   onToggleFavorite,
+  spotlightSlug,
+  onSpotlightPick,
 }: AppContentProps) {
   if (error) {
     return (
@@ -52,7 +56,14 @@ function AppContent({
     <Routes>
       <Route
         path="/"
-        element={<SpotlightPage artPieces={artPieces} {...favoriteProps} />}
+        element={
+          <SpotlightPage
+            artPieces={artPieces}
+            {...favoriteProps}
+            spotlightSlug={spotlightSlug}
+            onSpotlightPick={onSpotlightPick}
+          />
+        }
       />
       <Route
         path="/art-pieces"
@@ -82,6 +93,9 @@ export default function App() {
   // State shared by all routes lives here, above the Routes. The fetched art
   // pieces stay unchanged; this list is linked to them by slug.
   const [artPiecesInfo, setArtPiecesInfo] = useState<ArtPieceInfo[]>([]);
+  // The Spotlight's piece, so Back from its details page shows it again.
+  // It lasts for the session; a reload picks a new one.
+  const [spotlightSlug, setSpotlightSlug] = useState<string>();
 
   function handleToggleFavorite(slug: string) {
     setArtPiecesInfo((current) => toggleFavorite(current, slug));
@@ -105,6 +119,8 @@ export default function App() {
           error={error}
           artPiecesInfo={artPiecesInfo}
           onToggleFavorite={handleToggleFavorite}
+          spotlightSlug={spotlightSlug}
+          onSpotlightPick={setSpotlightSlug}
         />
       </main>
     </>

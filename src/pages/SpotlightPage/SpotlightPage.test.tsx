@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 
 import SpotlightPage from "./SpotlightPage";
 import type { ArtPiece, ArtPieceInfo } from "../../types";
@@ -33,7 +34,9 @@ test("displays the Spotlight heading", () => {
       artPieces={artPieces}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(
@@ -49,7 +52,9 @@ test("displays the image and artist of a randomly selected art piece", () => {
       artPieces={artPieces}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(
@@ -66,7 +71,9 @@ test("keeps the same art piece after a re-render", () => {
       artPieces={artPieces}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
   expect(screen.getByText("Pieter Bruegel the Elder")).toBeInTheDocument();
 
@@ -76,6 +83,7 @@ test("keeps the same art piece after a re-render", () => {
       artPieces={artPieces}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
+      onSpotlightPick={vi.fn()}
     />
   );
 
@@ -89,7 +97,9 @@ test("displays a message instead of an image when the collection is empty", () =
       artPieces={[]}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(screen.getByText("The collection is empty.")).toBeInTheDocument();
@@ -108,7 +118,9 @@ test("shows the favorite status of the spotlight piece and toggles it by slug", 
       artPieces={artPieces}
       artPiecesInfo={artPiecesInfo}
       onToggleFavorite={onToggleFavorite}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
 
   const button = screen.getByRole("button", { name: "Favorite Rough Waves" });
@@ -125,7 +137,9 @@ test("keeps the same art piece when its favorite status changes", () => {
       artPieces={artPieces}
       artPiecesInfo={[]}
       onToggleFavorite={vi.fn()}
-    />
+      onSpotlightPick={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
   );
 
   randomSpy.mockReturnValue(0.99);
@@ -134,6 +148,7 @@ test("keeps the same art piece when its favorite status changes", () => {
       artPieces={artPieces}
       artPiecesInfo={[{ slug: "the-harvesters", isFavorite: true }]}
       onToggleFavorite={vi.fn()}
+      onSpotlightPick={vi.fn()}
     />
   );
 
@@ -141,4 +156,62 @@ test("keeps the same art piece when its favorite status changes", () => {
     screen.getByRole("button", { name: "Favorite The Harvesters" })
   ).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByText("Ogata Kōrin")).not.toBeInTheDocument();
+});
+
+test("shows the art piece of spotlightSlug instead of a random one", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const onSpotlightPick = vi.fn();
+
+  render(
+    <SpotlightPage
+      artPieces={artPieces}
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+      spotlightSlug="rough-waves"
+      onSpotlightPick={onSpotlightPick}
+    />,
+    { wrapper: MemoryRouter }
+  );
+
+  expect(
+    screen.getByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toBeInTheDocument();
+  expect(onSpotlightPick).not.toHaveBeenCalled();
+});
+
+test("reports a randomly picked art piece by its slug", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
+  const onSpotlightPick = vi.fn();
+
+  render(
+    <SpotlightPage
+      artPieces={artPieces}
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+      onSpotlightPick={onSpotlightPick}
+    />,
+    { wrapper: MemoryRouter }
+  );
+
+  expect(onSpotlightPick).toHaveBeenCalledTimes(1);
+  expect(onSpotlightPick).toHaveBeenCalledWith("rough-waves");
+});
+
+test("picks a random art piece when spotlightSlug is no longer in the collection", () => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const onSpotlightPick = vi.fn();
+
+  render(
+    <SpotlightPage
+      artPieces={artPieces}
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+      spotlightSlug="removed-piece"
+      onSpotlightPick={onSpotlightPick}
+    />,
+    { wrapper: MemoryRouter }
+  );
+
+  expect(screen.getByText("Pieter Bruegel the Elder")).toBeInTheDocument();
+  expect(onSpotlightPick).toHaveBeenCalledWith("the-harvesters");
 });

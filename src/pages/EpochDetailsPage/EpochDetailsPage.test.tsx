@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
 import EpochDetailsPage from "./EpochDetailsPage";
 import type { ArtPiece, ArtPieceInfo } from "../../types";
@@ -41,6 +41,12 @@ const artPieces: ArtPiece[] = [
   },
 ];
 
+// Shows where the router is, for every route other than the period page
+function LocationProbe() {
+  const location = useLocation();
+  return <p data-testid="location">{location.pathname}</p>;
+}
+
 function renderEpochDetailsPage(route: string) {
   return render(
     <MemoryRouter initialEntries={[route]}>
@@ -55,6 +61,7 @@ function renderEpochDetailsPage(route: string) {
             />
           }
         />
+        <Route path="*" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>
   );
@@ -183,3 +190,15 @@ test("shows the favorite status of the period's art pieces and toggles it by slu
   );
   expect(onToggleFavorite).toHaveBeenCalledWith("wheat-field-with-cypresses");
 });
+
+test.each(["/art-periods/modern-art", "/art-periods/unknown"])(
+  "displays a Back button that opens the Epoch page when %s was opened directly",
+  async (route) => {
+    const user = userEvent.setup();
+    renderEpochDetailsPage(route);
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/epoch$/);
+  }
+);

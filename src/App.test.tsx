@@ -417,3 +417,56 @@ test("shows a favorite marked on the Spotlight in the Gallery and on its period 
     "true"
   );
 });
+
+test("goes from the Spotlight to its art piece and back to the same piece", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  await user.click(
+    await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  );
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Rough Waves" })
+  ).toBeInTheDocument();
+
+  // A new random pick would now choose The Harvesters
+  randomSpy.mockReturnValue(0);
+  await user.click(screen.getByRole("button", { name: "Back" }));
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Spotlight" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toBeInTheDocument();
+});
+
+test("goes from Epoch to a period, an art piece, back to the period and back to Epoch", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/epoch");
+  await user.click(
+    await screen.findByRole("link", { name: /Early Modern Art/ })
+  );
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Early Modern Art (XVIII)" })
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("heading", { name: "Rough Waves" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Rough Waves" })
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Early Modern Art (XVIII)" })
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Epoch" })
+  ).toBeInTheDocument();
+});

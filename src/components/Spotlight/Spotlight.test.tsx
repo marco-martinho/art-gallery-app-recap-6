@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 
 import Spotlight from "./Spotlight";
 import type { ArtPiece } from "../../types";
@@ -20,7 +21,8 @@ test("displays the image of the art piece", () => {
       artPiece={artPiece}
       isFavorite={false}
       onToggleFavorite={vi.fn()}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
   const image = screen.getByRole("img", {
@@ -35,7 +37,8 @@ test("displays the artist's name", () => {
       artPiece={artPiece}
       isFavorite={false}
       onToggleFavorite={vi.fn()}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(screen.getByText("Vincent van Gogh")).toBeInTheDocument();
@@ -47,7 +50,8 @@ test("displays the title of the art piece", () => {
       artPiece={artPiece}
       isFavorite={false}
       onToggleFavorite={vi.fn()}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(screen.getByText("Wheat Field with Cypresses")).toBeInTheDocument();
@@ -64,7 +68,8 @@ test.each([
         artPiece={artPiece}
         isFavorite={isFavorite}
         onToggleFavorite={vi.fn()}
-      />
+      />,
+      { wrapper: MemoryRouter }
     );
 
     expect(
@@ -83,7 +88,8 @@ test("calls onToggleFavorite when the favorite button is clicked", async () => {
       artPiece={artPiece}
       isFavorite={false}
       onToggleFavorite={onToggleFavorite}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
   await user.click(screen.getByRole("button"));
@@ -97,8 +103,33 @@ test("marks the card of a favorite, for its highlight", () => {
       artPiece={artPiece}
       isFavorite={true}
       onToggleFavorite={vi.fn()}
-    />
+    />,
+    { wrapper: MemoryRouter }
   );
 
   expect(container.firstElementChild).toHaveClass("spotlight-card--favorite");
+});
+
+test("links the card to the details page of the art piece", () => {
+  render(
+    <Spotlight
+      artPiece={artPiece}
+      isFavorite={false}
+      onToggleFavorite={vi.fn()}
+    />,
+    { wrapper: MemoryRouter }
+  );
+
+  const link = screen.getByRole("link");
+  expect(link).toHaveAttribute(
+    "href",
+    "/art-pieces/wheat-field-with-cypresses"
+  );
+  expect(link).toContainElement(
+    screen.getByRole("img", {
+      name: "Wheat Field with Cypresses by Vincent van Gogh",
+    })
+  );
+  // A button inside a link is invalid HTML
+  expect(link).not.toContainElement(screen.getByRole("button"));
 });
