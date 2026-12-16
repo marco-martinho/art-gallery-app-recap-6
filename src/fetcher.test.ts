@@ -8,6 +8,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
 ];
 

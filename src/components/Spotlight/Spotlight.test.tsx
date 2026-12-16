@@ -10,6 +10,7 @@ const artPiece: ArtPiece = {
   imageSource:
     "https://example-apis.vercel.app/assets/art/wheat-field-with-cypresses.jpg",
   year: "1889",
+  genre: "Landscape Painting",
 };
 
 test("displays the image of the art piece", () => {

@@ -8,6 +8,7 @@ function createArtPiece(year: string): ArtPiece {
     artist: "An artist",
     imageSource: `https://example.com/${year}.jpg`,
     year,
+    genre: "Painting",
   };
 }
 

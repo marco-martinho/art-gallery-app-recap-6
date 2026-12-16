@@ -15,6 +15,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
   {
     slug: "rough-waves",
@@ -22,16 +23,40 @@ const artPieces: ArtPiece[] = [
     artist: "Ogata Kōrin",
     imageSource: "https://example.com/rough-waves.jpg",
     year: "ca. 1704",
+    genre: "Japanese Screen Painting",
   },
 ];
 
-function mockFetchSuccess() {
+function mockFetchSuccess(data: ArtPiece[] = artPieces) {
   return vi.spyOn(globalThis, "fetch").mockResolvedValue({
     ok: true,
     status: 200,
-    json: async () => artPieces,
+    json: async () => data,
   } as Response);
 }
+
+// 30 art pieces from one year: two pages of the Gallery and of their period
+function createArtPieces(year: string): ArtPiece[] {
+  return Array.from({ length: 30 }, (_, index) => ({
+    slug: `art-piece-${index + 1}`,
+    name: `Art piece ${index + 1}`,
+    artist: "An artist",
+    imageSource: `https://example.com/art-piece-${index + 1}.jpg`,
+    year,
+    genre: "Painting",
+  }));
+}
+
+function getListTitles() {
+  return within(screen.getByRole("list"))
+    .getAllByRole("heading")
+    .map((heading) => heading.textContent);
+}
+
+const SECOND_PAGE_TITLES = Array.from(
+  { length: 6 },
+  (_, index) => `Art piece ${25 + index}`
+);
 
 function renderApp(route: string) {
   return render(
@@ -48,6 +73,11 @@ function renderApp(route: string) {
     </SWRConfig>
   );
 }
+
+beforeEach(() => {
+  // jsdom does not implement scrolling; the details page scrolls to the top
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -123,6 +153,7 @@ test.each([
   { route: "/art-pieces", pageText: "Gallery" },
   { route: "/epoch", pageText: "Epoch" },
   { route: "/art-periods/modern-art", pageText: "Modern Art (XIX)" },
+  { route: "/art-pieces/the-harvesters", pageText: "The Harvesters" },
   { route: "/does-not-exist", pageText: "Page not found" },
 ])("renders exactly one navigation on $route", async ({ route, pageText }) => {
   mockFetchSuccess();
@@ -234,3 +265,68 @@ test("displays the Art Gallery logo in the header on every page", () => {
   expect(logo).toHaveAttribute("width", "1538");
   expect(logo).toHaveAttribute("height", "225");
 });
+
+test("displays the details of an art piece on the route /art-pieces/:slug", async () => {
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Loading the collection…"
+  );
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "The Harvesters" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("img", {
+      name: "The Harvesters by Pieter Bruegel the Elder",
+    })
+  ).toBeInTheDocument();
+  expect(screen.getByText("Landscape Painting")).toBeInTheDocument();
+});
+
+test("displays a message for an unknown art piece, with the navigation", async () => {
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/unknown");
+
+  expect(await screen.findByText("Art piece not found")).toBeInTheDocument();
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+});
+
+test.each([
+  {
+    list: "the Gallery",
+    route: "/art-pieces",
+    year: "1565",
+    listTitle: "Gallery",
+  },
+  {
+    list: "a period page",
+    route: "/art-periods/modern-art",
+    year: "1850",
+    listTitle: "Modern Art (XIX)",
+  },
+])(
+  "goes from page 2 of $list to an art piece and back to page 2",
+  async ({ route, year, listTitle }) => {
+    const user = userEvent.setup();
+    mockFetchSuccess(createArtPieces(year));
+
+    renderApp(route);
+    await screen.findByRole("heading", { level: 1, name: listTitle });
+    await user.click(screen.getAllByRole("button", { name: "Next page" })[0]);
+    expect(getListTitles()).toEqual(SECOND_PAGE_TITLES);
+
+    await user.click(screen.getByRole("heading", { name: "Art piece 26" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Art piece 26" })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: listTitle })
+    ).toBeInTheDocument();
+    expect(getListTitles()).toEqual(SECOND_PAGE_TITLES);
+  }
+);

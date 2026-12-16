@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
 import PaginatedArtPieces from "./PaginatedArtPieces";
 import type { ArtPiece } from "../../types";
@@ -11,6 +12,7 @@ function createArtPieces(count: number): ArtPiece[] {
     artist: "An artist",
     imageSource: `https://example.com/art-piece-${index + 1}.jpg`,
     year: "1889",
+    genre: "Painting",
   }));
 }
 
@@ -29,7 +31,8 @@ function titles(from: number, to: number) {
 
 test("shows every art piece and no page buttons for 24 art pieces", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(24)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(24)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   expect(getTitles()).toEqual(titles(1, 24));
@@ -39,7 +42,8 @@ test("shows every art piece and no page buttons for 24 art pieces", () => {
 
 test("shows the first 24 art pieces and a next button above and below them", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(25)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(25)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   expect(getTitles()).toEqual(titles(1, 24));
@@ -52,7 +56,8 @@ test("shows the first 24 art pieces and a next button above and below them", () 
 test("labels the page buttons >> and << and groups them in navigations", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   const [topPages, bottomPages] = screen.getAllByRole("navigation", {
@@ -75,7 +80,8 @@ test("labels the page buttons >> and << and groups them in navigations", async (
 
 test("places one group of page buttons above the list and one below it", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   const [topPages, bottomPages] = screen.getAllByRole("navigation");
@@ -92,7 +98,8 @@ test("places one group of page buttons above the list and one below it", () => {
 test("shows the next group of art pieces when >> is clicked", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   await user.click(screen.getAllByRole("button", { name: "Next page" })[0]);
@@ -109,7 +116,8 @@ test("shows the next group of art pieces when >> is clicked", async () => {
 test("goes back to the previous group when << is clicked", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   await user.click(screen.getAllByRole("button", { name: "Next page" })[1]);
@@ -121,7 +129,8 @@ test("goes back to the previous group when << is clicked", async () => {
 test("shows both buttons on a page in the middle", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(49)} label="Gallery" />
+    <PaginatedArtPieces artPieces={createArtPieces(49)} label="Gallery" />,
+    { wrapper: MemoryRouter }
   );
 
   await user.click(screen.getAllByRole("button", { name: "Next page" })[0]);
@@ -145,7 +154,8 @@ test("brings the start of the new group into view after a page change", async ()
 
   try {
     render(
-      <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />
+      <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+      { wrapper: MemoryRouter }
     );
 
     await user.click(screen.getAllByRole("button", { name: "Next page" })[1]);
@@ -159,4 +169,66 @@ test("brings the start of the new group into view after a page change", async ()
     // @ts-expect-error -- restore jsdom's original (missing) implementation
     delete Element.prototype.scrollIntoView;
   }
+});
+
+// Shows the URL next to the list, so the tests can check the ?page= param
+function LocationProbe() {
+  const location = useLocation();
+  return <p data-testid="location">{location.pathname + location.search}</p>;
+}
+
+function renderAt(url: string, count: number) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <>
+              <PaginatedArtPieces
+                artPieces={createArtPieces(count)}
+                label="Gallery"
+              />
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+test("shows the page given in the URL", () => {
+  renderAt("/art-pieces?page=2", 30);
+
+  expect(getTitles()).toEqual(titles(25, 30));
+});
+
+test("puts the page into the URL, and removes it again for page 1", async () => {
+  const user = userEvent.setup();
+  renderAt("/art-pieces", 30);
+
+  await user.click(screen.getAllByRole("button", { name: "Next page" })[0]);
+  expect(screen.getByTestId("location")).toHaveTextContent(
+    "/art-pieces?page=2"
+  );
+
+  await user.click(screen.getAllByRole("button", { name: "Previous page" })[0]);
+  expect(screen.getByTestId("location")).toHaveTextContent(/^\/art-pieces$/);
+  expect(getTitles()).toEqual(titles(1, 24));
+});
+
+test.each(["abc", "0", "-1", "1.5"])(
+  "shows the first page for the invalid page %s",
+  (page) => {
+    renderAt(`/art-pieces?page=${page}`, 30);
+
+    expect(getTitles()).toEqual(titles(1, 24));
+  }
+);
+
+test("shows the last page for a page past the end", () => {
+  renderAt("/art-pieces?page=99", 30);
+
+  expect(getTitles()).toEqual(titles(25, 30));
 });
