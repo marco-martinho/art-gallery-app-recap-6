@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 
 import GalleryPage from "./GalleryPage";
 import type { ArtPiece } from "../../types";
@@ -10,6 +11,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
   {
     slug: "rough-waves",
@@ -17,11 +19,12 @@ const artPieces: ArtPiece[] = [
     artist: "Ogata Kōrin",
     imageSource: "https://example.com/rough-waves.jpg",
     year: "ca. 1704",
+    genre: "Japanese Screen Painting",
   },
 ];
 
 test("displays the Gallery heading", () => {
-  render(<GalleryPage artPieces={artPieces} />);
+  render(<GalleryPage artPieces={artPieces} />, { wrapper: MemoryRouter });
 
   expect(
     screen.getByRole("heading", { level: 1, name: "Gallery" })
@@ -29,7 +32,7 @@ test("displays the Gallery heading", () => {
 });
 
 test("displays every art piece in a list", () => {
-  render(<GalleryPage artPieces={artPieces} />);
+  render(<GalleryPage artPieces={artPieces} />, { wrapper: MemoryRouter });
 
   const list = screen.getByRole("list");
   expect(within(list).getAllByRole("listitem")).toHaveLength(2);
@@ -44,9 +47,10 @@ test("shows at most 24 art pieces at a time, with buttons for the next group", (
     artist: "An artist",
     imageSource: `https://example.com/art-piece-${index + 1}.jpg`,
     year: "1889",
+    genre: "Painting",
   }));
 
-  render(<GalleryPage artPieces={manyArtPieces} />);
+  render(<GalleryPage artPieces={manyArtPieces} />, { wrapper: MemoryRouter });
 
   expect(
     within(screen.getByRole("list")).getAllByRole("listitem")

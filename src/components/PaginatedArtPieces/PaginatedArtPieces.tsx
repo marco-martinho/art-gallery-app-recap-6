@@ -1,10 +1,18 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useSearchParams } from "react-router";
 
 import ArtPieces from "../ArtPieces/ArtPieces";
 import type { ArtPiece } from "../../types";
 
 // 4 columns x 6 rows at the widest layout
 export const PAGE_SIZE = 24;
+
+// The URL holds a 1-based page (?page=2); inside, pages are 0-based.
+// A missing or invalid value means the first page.
+function getPageIndex(pageParam: string | null): number {
+  const page = Number(pageParam);
+  return Number.isInteger(page) && page >= 1 ? page - 1 : 0;
+}
 
 type PaginatedArtPiecesProps = {
   artPieces: ArtPiece[];
@@ -16,7 +24,9 @@ export default function PaginatedArtPieces({
   artPieces,
   label,
 }: PaginatedArtPiecesProps) {
-  const [page, setPage] = useState(0);
+  // The page lives in the URL, so it survives a visit to a details page
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = getPageIndex(searchParams.get("page"));
   const topRef = useRef<HTMLDivElement>(null);
 
   const pageCount = Math.ceil(artPieces.length / PAGE_SIZE);
@@ -30,7 +40,14 @@ export default function PaginatedArtPieces({
   const hasNext = currentPage < pageCount - 1;
 
   function goToPage(nextPage: number) {
-    setPage(nextPage);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage === 0) {
+      // Keep the plain list URL for the first page
+      nextParams.delete("page");
+    } else {
+      nextParams.set("page", String(nextPage + 1));
+    }
+    setSearchParams(nextParams);
     // From the bottom buttons, bring the start of the new group into view
     topRef.current?.scrollIntoView?.({ block: "start" });
   }

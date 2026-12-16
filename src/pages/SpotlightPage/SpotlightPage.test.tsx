@@ -10,6 +10,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
   {
     slug: "rough-waves",
@@ -17,6 +18,7 @@ const artPieces: ArtPiece[] = [
     artist: "Ogata Kōrin",
     imageSource: "https://example.com/rough-waves.jpg",
     year: "ca. 1704",
+    genre: "Japanese Screen Painting",
   },
 ];
 

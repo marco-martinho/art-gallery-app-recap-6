@@ -12,6 +12,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
   {
     slug: "wheat-field-with-cypresses",
@@ -19,6 +20,7 @@ const artPieces: ArtPiece[] = [
     artist: "Vincent van Gogh",
     imageSource: "https://example.com/wheat-field-with-cypresses.jpg",
     year: "1889",
+    genre: "Landscape Painting",
   },
   {
     slug: "girl-with-a-pearl-earring",
@@ -26,6 +28,7 @@ const artPieces: ArtPiece[] = [
     artist: "Johannes Vermeer",
     imageSource: "https://example.com/girl-with-a-pearl-earring.jpg",
     year: "ca. 1665",
+    genre: "Painting",
   },
   {
     slug: "the-blue-boy",
@@ -33,6 +36,7 @@ const artPieces: ArtPiece[] = [
     artist: "Thomas Gainsborough",
     imageSource: "https://example.com/the-blue-boy.jpg",
     year: "1770",
+    genre: "Painting",
   },
   {
     slug: "impression-sunrise",
@@ -40,6 +44,7 @@ const artPieces: ArtPiece[] = [
     artist: "Claude Monet",
     imageSource: "https://example.com/impression-sunrise.jpg",
     year: "1872",
+    genre: "Painting",
   },
 ];
 

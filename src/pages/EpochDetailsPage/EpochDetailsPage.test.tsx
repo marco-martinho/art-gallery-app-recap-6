@@ -12,6 +12,7 @@ const artPieces: ArtPiece[] = [
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
     year: "1565",
+    genre: "Landscape Painting",
   },
   {
     slug: "wheat-field-with-cypresses",
@@ -19,6 +20,7 @@ const artPieces: ArtPiece[] = [
     artist: "Vincent van Gogh",
     imageSource: "https://example.com/wheat-field-with-cypresses.jpg",
     year: "1889",
+    genre: "Landscape Painting",
   },
   {
     slug: "the-blue-boy",
@@ -26,6 +28,7 @@ const artPieces: ArtPiece[] = [
     artist: "Thomas Gainsborough",
     imageSource: "https://example.com/the-blue-boy.jpg",
     year: "1770",
+    genre: "Painting",
   },
   {
     slug: "impression-sunrise",
@@ -33,6 +36,7 @@ const artPieces: ArtPiece[] = [
     artist: "Claude Monet",
     imageSource: "https://example.com/impression-sunrise.jpg",
     year: "1872",
+    genre: "Painting",
   },
 ];
 
@@ -109,6 +113,7 @@ test("shows at most 24 art pieces of the period at a time", () => {
     artist: "An artist",
     imageSource: `https://example.com/art-piece-${index + 1}.jpg`,
     year: "1889",
+    genre: "Painting",
   }));
 
   render(

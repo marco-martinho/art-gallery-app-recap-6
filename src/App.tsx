@@ -5,6 +5,7 @@ import useSWR from "swr";
 
 import Navigation from "./components/Navigation/Navigation";
 import { fetcher } from "./fetcher";
+import ArtPieceDetailsPage from "./pages/ArtPieceDetailsPage/ArtPieceDetailsPage";
 import EpochDetailsPage from "./pages/EpochDetailsPage/EpochDetailsPage";
 import EpochPage from "./pages/EpochPage/EpochPage";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
@@ -41,6 +42,10 @@ function AppContent({ artPieces, error }: AppContentProps) {
       <Route
         path="/art-pieces"
         element={<GalleryPage artPieces={artPieces} />}
+      />
+      <Route
+        path="/art-pieces/:slug"
+        element={<ArtPieceDetailsPage artPieces={artPieces} />}
       />
       <Route path="/epoch" element={<EpochPage artPieces={artPieces} />} />
       <Route
