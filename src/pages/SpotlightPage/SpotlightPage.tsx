@@ -41,7 +41,7 @@ export default function SpotlightPage({
   return (
     <section className="page">
       <header className="page-header">
-        <p className="page-header__eyebrow">Today&apos;s highlight</p>
+        <p className="page-header__eyebrow">Highlight</p>
         <h1 className="page-header__title">Spotlight</h1>
       </header>
       {spotlightPiece ? (
