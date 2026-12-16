@@ -10,3 +10,10 @@ export type ArtPiece = {
   // Present on every art piece in the API, e.g. "Landscape Painting".
   genre: string;
 };
+
+// The app's own information on an art piece, linked to it by its slug.
+// The fetched art pieces are never changed.
+export type ArtPieceInfo = {
+  slug: string;
+  isFavorite: boolean;
+};

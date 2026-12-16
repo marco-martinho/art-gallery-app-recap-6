@@ -330,3 +330,90 @@ test.each([
     expect(getListTitles()).toEqual(SECOND_PAGE_TITLES);
   }
 );
+
+function getFavoriteButton(name: string) {
+  return screen.getByRole("button", { name: `Favorite ${name}` });
+}
+
+test("keeps a favorite marked from the Gallery to the details page and back", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+
+  await user.click(getFavoriteButton("The Harvesters"));
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  // Only the clicked art piece changes
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(screen.getByRole("heading", { name: "The Harvesters" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "The Harvesters" })
+  ).toBeInTheDocument();
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+
+  // Removed on the details page, it is no favorite in the Gallery either
+  await user.click(getFavoriteButton("The Harvesters"));
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Gallery" })
+  ).toBeInTheDocument();
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+});
+
+test("shows a favorite marked on the Spotlight in the Gallery and on its period page", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" });
+
+  await user.click(getFavoriteButton("Rough Waves"));
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  // The spotlight keeps its art piece
+  expect(
+    screen.getByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("link", { name: "Gallery" }));
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(screen.getByRole("link", { name: "Epoch" }));
+  await user.click(screen.getByRole("link", { name: /Early Modern Art/ }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Early Modern Art (XVIII)" })
+  ).toBeInTheDocument();
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+});

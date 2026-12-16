@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 
+import FavoriteButton from "../FavoriteButton/FavoriteButton";
 import type { ArtPiece } from "../../types";
 
 type ArtPieceDetailsProps = {
   artPiece: ArtPiece;
   // The page's heading, shown under the artwork, above the facts
   heading?: ReactNode;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 };
 
 // The page owns the title (its only level 1 heading) and passes it in as
@@ -13,14 +16,24 @@ type ArtPieceDetailsProps = {
 export default function ArtPieceDetails({
   artPiece,
   heading,
+  isFavorite,
+  onToggleFavorite,
 }: ArtPieceDetailsProps) {
   const { name, artist, imageSource, year, genre } = artPiece;
 
   return (
-    <article className="art-piece-details">
+    <article
+      className={`art-piece-details${isFavorite ? " art-piece-details--favorite" : ""}`}
+    >
       <div className="art-piece-details__frame">
         <img src={imageSource} alt={`${name} by ${artist}`} />
       </div>
+      {/* In the card's top-right corner, beside the artwork, as on the other cards */}
+      <FavoriteButton
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
+        artPieceName={name}
+      />
       <div className="art-piece-details__label">
         {heading}
         <dl className="art-piece-details__facts">

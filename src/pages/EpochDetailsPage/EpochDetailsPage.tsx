@@ -1,14 +1,20 @@
 import { useParams } from "react-router";
 
 import PaginatedArtPieces from "../../components/PaginatedArtPieces/PaginatedArtPieces";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
 import { getArtPiecesOfPeriod, PERIODS } from "../../utils/periods";
 
 type EpochDetailsPageProps = {
   artPieces: ArtPiece[];
+  artPiecesInfo: ArtPieceInfo[];
+  onToggleFavorite: (slug: string) => void;
 };
 
-export default function EpochDetailsPage({ artPieces }: EpochDetailsPageProps) {
+export default function EpochDetailsPage({
+  artPieces,
+  artPiecesInfo,
+  onToggleFavorite,
+}: EpochDetailsPageProps) {
   const { period: periodSlug } = useParams();
   const period = PERIODS.find(({ slug }) => slug === periodSlug);
 
@@ -32,6 +38,8 @@ export default function EpochDetailsPage({ artPieces }: EpochDetailsPageProps) {
           key={period.slug}
           artPieces={periodArtPieces}
           label={period.title}
+          artPiecesInfo={artPiecesInfo}
+          onToggleFavorite={onToggleFavorite}
         />
       ) : (
         <p className="status-message">No artworks from this period yet.</p>

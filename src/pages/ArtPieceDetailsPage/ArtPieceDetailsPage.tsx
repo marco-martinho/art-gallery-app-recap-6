@@ -2,10 +2,13 @@ import { useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import ArtPieceDetails from "../../components/ArtPieceDetails/ArtPieceDetails";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
+import { isFavorite } from "../../utils/artPiecesInfo";
 
 type ArtPieceDetailsPageProps = {
   artPieces: ArtPiece[];
+  artPiecesInfo: ArtPieceInfo[];
+  onToggleFavorite: (slug: string) => void;
 };
 
 // A card in a list sets { from: "<list URL>" } when it links here
@@ -20,6 +23,8 @@ function hasFrom(state: unknown): state is { from: string } {
 
 export default function ArtPieceDetailsPage({
   artPieces,
+  artPiecesInfo,
+  onToggleFavorite,
 }: ArtPieceDetailsPageProps) {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -53,6 +58,8 @@ export default function ArtPieceDetailsPage({
       </button>
       <ArtPieceDetails
         artPiece={artPiece}
+        isFavorite={isFavorite(artPiecesInfo, artPiece.slug)}
+        onToggleFavorite={() => onToggleFavorite(artPiece.slug)}
         heading={
           <header className="art-piece-details__header">
             <p className="page-header__eyebrow">The collection</p>

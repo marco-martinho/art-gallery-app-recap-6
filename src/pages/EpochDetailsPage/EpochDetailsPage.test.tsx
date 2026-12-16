@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 
 import EpochDetailsPage from "./EpochDetailsPage";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
 
 // No art piece from the Contemporary Art period (XX–XXI).
 const artPieces: ArtPiece[] = [
@@ -46,7 +47,13 @@ function renderEpochDetailsPage(route: string) {
       <Routes>
         <Route
           path="/art-periods/:period"
-          element={<EpochDetailsPage artPieces={artPieces} />}
+          element={
+            <EpochDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={[]}
+              onToggleFavorite={vi.fn()}
+            />
+          }
         />
       </Routes>
     </MemoryRouter>
@@ -121,7 +128,13 @@ test("shows at most 24 art pieces of the period at a time", () => {
       <Routes>
         <Route
           path="/art-periods/:period"
-          element={<EpochDetailsPage artPieces={manyArtPieces} />}
+          element={
+            <EpochDetailsPage
+              artPieces={manyArtPieces}
+              artPiecesInfo={[]}
+              onToggleFavorite={vi.fn()}
+            />
+          }
         />
       </Routes>
     </MemoryRouter>
@@ -133,4 +146,40 @@ test("shows at most 24 art pieces of the period at a time", () => {
   expect(
     screen.getAllByRole("navigation", { name: "Modern Art pages" })
   ).toHaveLength(2);
+});
+
+test("shows the favorite status of the period's art pieces and toggles it by slug", async () => {
+  const user = userEvent.setup();
+  const onToggleFavorite = vi.fn();
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "impression-sunrise", isFavorite: true },
+  ];
+  render(
+    <MemoryRouter initialEntries={["/art-periods/modern-art"]}>
+      <Routes>
+        <Route
+          path="/art-periods/:period"
+          element={
+            <EpochDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={artPiecesInfo}
+              onToggleFavorite={onToggleFavorite}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  expect(
+    screen.getByRole("button", { name: "Favorite Impression, Sunrise" })
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    screen.getByRole("button", { name: "Favorite Wheat Field with Cypresses" })
+  ).toHaveAttribute("aria-pressed", "false");
+
+  await user.click(
+    screen.getByRole("button", { name: "Favorite Wheat Field with Cypresses" })
+  );
+  expect(onToggleFavorite).toHaveBeenCalledWith("wheat-field-with-cypresses");
 });
