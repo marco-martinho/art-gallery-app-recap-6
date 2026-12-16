@@ -40,9 +40,9 @@ export default function ArtPieceDetailsPage({
   // going back could leave the app, so the Gallery is opened instead.
   function goBack() {
     if (hasFrom(location.state)) {
-      navigate(-1);
+      void navigate(-1);
     } else {
-      navigate("/art-pieces");
+      void navigate("/art-pieces");
     }
   }
 
