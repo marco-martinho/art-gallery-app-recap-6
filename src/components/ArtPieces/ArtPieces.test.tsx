@@ -9,18 +9,21 @@ const artPieces: ArtPiece[] = [
     name: "The Harvesters",
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
+    year: "1565",
   },
   {
     slug: "rough-waves",
     name: "Rough Waves",
     artist: "Ogata Kōrin",
     imageSource: "https://example.com/rough-waves.jpg",
+    year: "ca. 1704",
   },
   {
     slug: "the-card-players",
     name: "The Card Players",
     artist: "Paul Cézanne",
     imageSource: "https://example.com/the-card-players.jpg",
+    year: "1892",
   },
 ];
 

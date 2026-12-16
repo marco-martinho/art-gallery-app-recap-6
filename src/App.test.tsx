@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { SWRConfig } from "swr";
 
@@ -13,12 +14,14 @@ const artPieces: ArtPiece[] = [
     name: "The Harvesters",
     artist: "Pieter Bruegel the Elder",
     imageSource: "https://example.com/the-harvesters.jpg",
+    year: "1565",
   },
   {
     slug: "rough-waves",
     name: "Rough Waves",
     artist: "Ogata Kōrin",
     imageSource: "https://example.com/rough-waves.jpg",
+    year: "ca. 1704",
   },
 ];
 
@@ -113,4 +116,121 @@ test("does not display the gallery list on other routes", async () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   );
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+test.each([
+  { route: "/", pageText: "Spotlight" },
+  { route: "/art-pieces", pageText: "Gallery" },
+  { route: "/epoch", pageText: "Epoch" },
+  { route: "/art-periods/modern-art", pageText: "Modern Art (XIX)" },
+  { route: "/does-not-exist", pageText: "Page not found" },
+])("renders exactly one navigation on $route", async ({ route, pageText }) => {
+  mockFetchSuccess();
+
+  renderApp(route);
+
+  // Wait until the page itself is shown, not only the loading state
+  expect(
+    await screen.findByText(pageText, { selector: "h1, p" })
+  ).toBeInTheDocument();
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
+});
+
+test("shows the Gallery and the Spotlight page when their links are clicked", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/");
+  await screen.findByRole("heading", { level: 1, name: "Spotlight" });
+
+  await user.click(screen.getByRole("link", { name: "Gallery" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Gallery" })
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Gallery" })).toHaveClass("active");
+
+  await user.click(screen.getByRole("link", { name: "Spotlight" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Spotlight" })
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Spotlight" })).toHaveClass("active");
+  expect(screen.getByRole("link", { name: "Gallery" })).not.toHaveClass(
+    "active"
+  );
+});
+
+test("shows the Epoch page when the Epoch link is clicked", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/");
+  await screen.findByRole("heading", { level: 1, name: "Spotlight" });
+
+  await user.click(screen.getByRole("link", { name: "Epoch" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Epoch" })
+  ).toBeInTheDocument();
+});
+
+test("displays the art pieces of a period on the route /art-periods/:period", async () => {
+  mockFetchSuccess();
+
+  renderApp("/art-periods/early-modern-art");
+
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Early Modern Art (XVIII)",
+    })
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("list")).getByRole("heading", {
+      name: "Rough Waves",
+    })
+  ).toBeInTheDocument();
+});
+
+test("displays a Page not found message for an unknown URL", async () => {
+  mockFetchSuccess();
+
+  renderApp("/does-not-exist");
+
+  expect(await screen.findByText("Page not found")).toBeInTheDocument();
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+});
+
+test("displays the navigation while the art pieces are being fetched", () => {
+  vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+
+  renderApp("/art-pieces");
+
+  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+});
+
+test("displays the navigation when the art pieces cannot be fetched", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue({
+    ok: false,
+    status: 500,
+    json: async () => ({}),
+  } as Response);
+
+  renderApp("/art-pieces");
+
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+});
+
+test("displays the Art Gallery logo in the header on every page", () => {
+  vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+
+  renderApp("/does-not-exist");
+
+  const logo = within(screen.getByRole("banner")).getByRole("img", {
+    name: "Art Gallery",
+  });
+  expect(logo).toHaveAttribute("src", "/font2.png");
+  // The intrinsic size lets the browser keep the logo's proportions
+  expect(logo).toHaveAttribute("width", "1538");
+  expect(logo).toHaveAttribute("height", "225");
 });

@@ -1,4 +1,4 @@
-import ArtPieces from "../../components/ArtPieces/ArtPieces";
+import PaginatedArtPieces from "../../components/PaginatedArtPieces/PaginatedArtPieces";
 import type { ArtPiece } from "../../types";
 
 type GalleryPageProps = {
@@ -12,7 +12,7 @@ export default function GalleryPage({ artPieces }: GalleryPageProps) {
         <p className="page-header__eyebrow">The collection</p>
         <h1 className="page-header__title">Gallery</h1>
       </header>
-      <ArtPieces artPieces={artPieces} />
+      <PaginatedArtPieces artPieces={artPieces} label="Gallery" />
     </section>
   );
 }

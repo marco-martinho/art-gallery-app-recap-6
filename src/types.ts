@@ -5,4 +5,6 @@ export type ArtPiece = {
   name: string;
   artist: string;
   imageSource: string;
+  // A four-digit year, sometimes with a prefix or as a range ("ca. 1665", "1503–1506").
+  year: string;
 };
