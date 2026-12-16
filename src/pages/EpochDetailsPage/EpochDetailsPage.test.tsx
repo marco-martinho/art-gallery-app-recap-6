@@ -1,0 +1,131 @@
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+
+import EpochDetailsPage from "./EpochDetailsPage";
+import type { ArtPiece } from "../../types";
+
+// No art piece from the Contemporary Art period (XX–XXI).
+const artPieces: ArtPiece[] = [
+  {
+    slug: "the-harvesters",
+    name: "The Harvesters",
+    artist: "Pieter Bruegel the Elder",
+    imageSource: "https://example.com/the-harvesters.jpg",
+    year: "1565",
+  },
+  {
+    slug: "wheat-field-with-cypresses",
+    name: "Wheat Field with Cypresses",
+    artist: "Vincent van Gogh",
+    imageSource: "https://example.com/wheat-field-with-cypresses.jpg",
+    year: "1889",
+  },
+  {
+    slug: "the-blue-boy",
+    name: "The Blue Boy",
+    artist: "Thomas Gainsborough",
+    imageSource: "https://example.com/the-blue-boy.jpg",
+    year: "1770",
+  },
+  {
+    slug: "impression-sunrise",
+    name: "Impression, Sunrise",
+    artist: "Claude Monet",
+    imageSource: "https://example.com/impression-sunrise.jpg",
+    year: "1872",
+  },
+];
+
+function renderEpochDetailsPage(route: string) {
+  return render(
+    <MemoryRouter initialEntries={[route]}>
+      <Routes>
+        <Route
+          path="/art-periods/:period"
+          element={<EpochDetailsPage artPieces={artPieces} />}
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+test("displays the title and centuries of the period", () => {
+  renderEpochDetailsPage("/art-periods/modern-art");
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Modern Art (XIX)" })
+  ).toBeInTheDocument();
+});
+
+test("lists only the art pieces of the period", () => {
+  renderEpochDetailsPage("/art-periods/modern-art");
+
+  const list = screen.getByRole("list");
+  expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    within(list)
+      .getAllByRole("heading")
+      .map((heading) => heading.textContent)
+  ).toEqual(["Wheat Field with Cypresses", "Impression, Sunrise"]);
+});
+
+test("lists the art pieces of another period", () => {
+  renderEpochDetailsPage("/art-periods/early-modern-art");
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Early Modern Art (XVIII)" })
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("list"))
+      .getAllByRole("heading")
+      .map((heading) => heading.textContent)
+  ).toEqual(["The Blue Boy"]);
+});
+
+test("displays a message instead of a list for a period without art pieces", () => {
+  renderEpochDetailsPage("/art-periods/contemporary-art");
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Contemporary Art (XX–XXI)" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("No artworks from this period yet.")
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+test("displays a message for an unknown period", () => {
+  renderEpochDetailsPage("/art-periods/unknown");
+
+  expect(screen.getByText("Historical period not found")).toBeInTheDocument();
+  expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+test("shows at most 24 art pieces of the period at a time", () => {
+  const manyArtPieces: ArtPiece[] = Array.from({ length: 30 }, (_, index) => ({
+    slug: `art-piece-${index + 1}`,
+    name: `Art piece ${index + 1}`,
+    artist: "An artist",
+    imageSource: `https://example.com/art-piece-${index + 1}.jpg`,
+    year: "1889",
+  }));
+
+  render(
+    <MemoryRouter initialEntries={["/art-periods/modern-art"]}>
+      <Routes>
+        <Route
+          path="/art-periods/:period"
+          element={<EpochDetailsPage artPieces={manyArtPieces} />}
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  expect(
+    within(screen.getByRole("list")).getAllByRole("listitem")
+  ).toHaveLength(24);
+  expect(
+    screen.getAllByRole("navigation", { name: "Modern Art pages" })
+  ).toHaveLength(2);
+});

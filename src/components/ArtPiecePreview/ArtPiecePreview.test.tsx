@@ -9,6 +9,7 @@ const artPiece: ArtPiece = {
   artist: "Vincent van Gogh",
   imageSource:
     "https://example-apis.vercel.app/assets/art/wheat-field-with-cypresses.jpg",
+  year: "1889",
 };
 
 test("displays the image of the art piece", () => {

@@ -162,9 +162,24 @@ export function getArtPiecesOfPeriod(
   - `.active` uses `--color-ink` with an `--color-accent` underline bar, like a wall label marker
   - visible `:focus-visible` outline
   - transitions guarded by `prefers-reduced-motion`
-- `.site-header` becomes a flex row: wordmark on the left, nav on the right, wrapping under the wordmark on narrow screens.
-- **Epoch section:** `.epoch-list` (two columns, one on narrow screens), `.epoch-card` reusing the matted frame look (`--color-mat`, `--shadow-frame`, raised on hover like `.art-piece`), and the period title in the display serif.
-- No other sections change. Recap 5's background image, glass panels and teal palette are not carried over.
+- `.site-header` lays out the logo and the nav; its final grid layout is described under **Header** in section 8.
+- **Epoch section:** `.epoch-list` and `.epoch-card` styles; the final card look (shared with `.art-piece` and `.spotlight`) and grid are described under **Cards** and **Grid and pages** in section 8.
+- The rest of the visual design was added to this issue later; see **8. Design** below.
+
+### 8. Design (added to the issue's scope after review)
+
+The issue covers navigation **and** design. The design was iterated in a static preview and approved before it went into the app:
+
+- **Assets:** only `public/BG2.png`, `public/font2.png`, `public/Comfortaa-Light.ttf` and `public/Comfortaa-SemiBold.ttf` are used.
+- **Font:** Comfortaa everywhere, loaded with two `@font-face` rules: `Comfortaa-Light.ttf` as weight 300 (`--weight-small`, smaller text and body) and `Comfortaa-SemiBold.ttf` as weight 600 (`--weight-large`, titles, labels, nav, artist names). `font-synthesis: none` so no bold or italic is faked; the cards use no italic.
+- **Colors:** white paper (`--color-paper: #fefefe`, the white of BG2.png), ink text (`--color-ink: #1f1c18`), red accent (`--color-accent: #b3261e`) for the subtitle and nav links, and the steel blue of the broken glass (`--color-glass: #3b7bbf`) for the nav marker.
+- **Logo:** `public/font2.png` (1538×225, transparent) replaces the text wordmark as an `<img className="site-header__logo" alt="Art Gallery" width={1538} height={225}>`, upper-left, on the white band with no box behind it, keeping its proportions (`height: auto`). Width `clamp(27rem, 54vw, 45rem)` on desktop, `clamp(25.5rem, 69vw, 36rem)` up to 64rem, `min(100%, 30rem)` up to 40rem (phones).
+- **Header:** `.site-header` is a two-column grid (`1fr auto`) at the content width (72rem). The logo spans its own row; the nav sits in the right column of the next row, with a 4rem gap (`--logo-gap`, 2.5rem on phones) below the logo. The page's `.page-header` is lifted by one nav-line height (`--nav-line`) so its red subtitle ("The collection", …) shares the nav's line. On phones the nav gets its own left-aligned line under the logo and the subtitle follows 2.5rem below it. Page titles are `clamp(1.75rem, 4vw, 2.75rem)`.
+- **Navigation:** small uppercase links (`--text-xs`, weight 600, `0.16em` letter spacing) in the accent red; a 2px glass-blue bar grows from the left under the hovered link and stays under the `.active` one; red `:focus-visible` outline; transitions off under `prefers-reduced-motion`.
+- **Background:** `public/BG2.png` (1080×1920, pure white for its top 12%) on every page via `body::before`. It fits the screen width exactly (never stretched, `aspect-ratio: 1080 / 1920`), scrolls with the page so the photo can be scrolled to its end, and is shifted so its white band is just tall enough for the logo and nav (`--header-white`: 14.5rem, 13rem up to 64rem, 10rem up to 40rem). Where a page is longer than the photo, its last 6% fades into the page white.
+- **Cards:** Gallery and period pages (`.art-piece`), Spotlight (`.spotlight`) and Epoch overview (`.epoch-card`) share one style: dark glossy glass (86% opaque near-black with a diagonal white sheen, `backdrop-filter: blur(6px) saturate(1.3)`), square corners, a polished top edge and cast shadow, and a 1px black inner frame 6px inside the edge. The image area has a fixed ratio (4:5 for `.art-piece` and `.spotlight`, 4:3 for `.epoch-card`); artworks are contained in it (never cropped or stretched) with a 1px black border. The card text sits in its own 1px black frame in white: title in Light, artist larger in SemiBold. On hover the card lifts 10px, scales to 1.03 with a deeper shadow and the artwork slowly zooms to 1.045; while pressed, the three lines (inner frame, artwork border, text frame) turn white. With reduced motion the card only scales, without lift or zoom. The Spotlight card is centered, at most 32rem wide.
+- **Grid and pages:** `.art-list` is a grid of identical cards (`grid-auto-rows: 1fr`), each at least 14rem and at most 4 per row (4 at the widest layout, 3 on tablets, 1 on phones), with a 4rem row gap and 2.5rem column gap. `.epoch-list` has two columns (one up to 40rem) with the same gaps. Gallery and period pages show at most 24 art pieces at a time (`PAGE_SIZE`); with more, `<<` and `>>` glass buttons (`PaginatedArtPieces`, styled like the cards) appear on the right, above and below the cards. The page is kept in component state, so the existing component tests need no router.
+- Markup changes: the logo `<img>`, and `PaginatedArtPieces` in `GalleryPage` and `EpochDetailsPage`. Everything else is CSS.
 
 ## Files
 
@@ -176,7 +191,7 @@ export function getArtPiecesOfPeriod(
 | Create | `src/pages/EpochDetailsPage/EpochDetailsPage.tsx`, `EpochDetailsPage.test.tsx`                                                                                                                          |
 | Modify | `src/App.tsx` (Navigation plus three routes), `src/App.test.tsx` (new tests; existing tests only get `year` in fixtures)                                                                                |
 | Modify | `src/types.ts` (`year: string`)                                                                                                                                                                         |
-| Modify | `src/styles.css` (replace starter `nav` rules, header layout, Epoch section)                                                                                                                            |
+| Modify | `src/styles.css` (replace starter `nav` rules, header layout, Epoch section, design)                                                                                                                    |
 | Modify | `year` added to fixtures only: `fetcher.test.ts`, `ArtPiecePreview.test.tsx`, `ArtPieces.test.tsx`, `Spotlight.test.tsx`, `GalleryPage.test.tsx`, `SpotlightPage.test.tsx`, `getRandomArtPiece.test.ts` |
 
 ## Tests per acceptance criterion
@@ -230,8 +245,7 @@ Tests are written test-first with small inline fixtures. Router-dependent compon
 
 - The art piece details page and links from previews to `/art-pieces/:slug` (#7). Recap 5's Epoch cards linked there; here `ArtPiecePreview` stays as it is.
 - A Favorites link (#9 adds it along with the page).
-- Recap 5's other changes in the same PR: the two-piece Spotlight, the background image, the global restyle and the `epoch-art-list` variant.
-- Highlighting "Epoch" on `/art-periods/:period` (Recap 5 didn't). See open question 1.
+- Recap 5's other changes in the same PR: the two-piece Spotlight, its background image and global restyle (replaced by the design in section 8) and the `epoch-art-list` variant.
 - Parsing years beyond "first four-digit number", BCE dates, or periods before the 10th century.
 - Removing the other unused starter CSS (`.favorite-button`, `.details`, `.palette`, `.comments`).
 - New dependencies, context or a state library.
@@ -241,15 +255,11 @@ Tests are written test-first with small inline fixtures. Router-dependent compon
 1. **`year` is required** on `ArtPiece`. Adding `year` values to the fixtures of the 8 existing test files is accepted; no existing assertion changes.
 2. **`getRandomArtPiece` stays unchanged.** It already returns `undefined` for an empty array, and that is tested.
 3. **API year formats are verified:** all 11 artworks have a four-digit year, including "ca." prefixes and ranges.
+4. **Design is part of this issue** (section 8), approved from the preview. Only `BG2.png` and `font2.png` are used; the other supplied PNGs are not.
 
 ## Open questions
 
-These are kept as currently planned unless the reviewer decides otherwise.
-
-1. **Epoch highlighted on period pages?** With `to="/epoch"`, the Epoch link isn't active on `/art-periods/...`, as in Recap 5. Making it active would mean a custom `className` check, which this plan avoids.
-2. **Empty period on the overview:** show the title with an empty message (planned), or hide the card as Recap 5 effectively did?
-3. **Naming:** `EpochPage` / `EpochDetailsPage` keep Recap 5's names with Recap 6's `Page` suffix. The route stays `/art-periods/:period`, as in Recap 5.
-4. **Nav placement:** in the header (planned, as in Recap 5) or as a fixed bottom tab bar like the wireframes and starter CSS?
+There are no outstanding open questions; the implementation has resolved them all.
 
 ## Verification
 

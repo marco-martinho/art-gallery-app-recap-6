@@ -1,27 +1,49 @@
 /* ==========================================================================
+   Font: Comfortaa. SemiBold for larger text, Light for smaller text.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Comfortaa";
+  src: url("/Comfortaa-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  src: url("/Comfortaa-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
    Design tokens
    ========================================================================== */
 
 :root {
-  /* Colors: a warm gallery wall, ink for text, one accent */
-  --color-wall: #f3efe7;
-  --color-mat: #fbf9f4;
+  /* Colors: white paper (the white of BG2.png), ink for text, one accent */
+  --color-paper: #fefefe;
   --color-ink: #1f1c18;
-  --color-ink-muted: #6b6358;
-  --color-rule: #d9d2c5;
-  --color-accent: #8c3b2a;
+  --color-ink-muted: #3d3832;
+  --color-accent: #b3261e;
+  /* The steel blue of the shattered glass in BG2.png */
+  --color-glass: #3b7bbf;
 
-  /* Typography */
-  --font-display:
-    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
-    serif;
-  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Typography: one family everywhere, two weights for the hierarchy
+     (larger text: --weight-large, smaller text: --weight-small) */
+  --font-ui:
+    "Comfortaa", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --weight-large: 600;
+  --weight-small: 300;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: clamp(2.5rem, 6vw, 4rem);
+  /* Page titles: smaller than before, still clearly above the subtitles */
+  --text-xl: clamp(1.75rem, 4vw, 2.75rem);
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -34,13 +56,61 @@
   /* Layout */
   --content-width: 72rem;
 
-  /* Depth and motion */
-  --shadow-frame:
-    0 1px 2px rgb(31 28 24 / 0.08), 0 8px 24px -12px rgb(31 28 24 / 0.25);
-  --shadow-frame-raised:
-    0 2px 4px rgb(31 28 24 / 0.1), 0 20px 40px -16px rgb(31 28 24 / 0.35);
+  /* Glass cards: dark, glossy, square */
+  --card-black: rgb(6 8 12 / 0.86);
+  --card-sheen: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.16) 0%,
+    rgb(255 255 255 / 0.06) 22%,
+    rgb(255 255 255 / 0) 45%
+  );
+  /* Polished top edge, fine glass rim, darker bottom, cast shadow */
+  --card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    inset 0 -40px 60px -30px rgb(0 0 0 / 0.6),
+    0 18px 36px -18px rgb(0 0 0 / 0.65);
+  --card-shadow-raised:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 -40px 60px -30px rgb(0 0 0 / 0.6),
+    0 40px 64px -18px rgb(0 0 0 / 0.85), 0 14px 24px -10px rgb(0 0 0 / 0.55);
+  /* The card's inner frame and the artwork's border */
+  --card-line: 1px solid #000;
+  --card-line-inset: 6px;
+  --card-text: #fff;
+  --card-text-muted: rgb(255 255 255 / 0.72);
+
+  /* Background: BG2.png (1080x1920, 9:16) is pure white for its top 12%.
+     It fits the screen width exactly and scrolls with the page down to its end.
+     It is shifted so its white band is just tall enough for the logo and nav
+     (--header-white): up where the band is taller, down where it is shorter,
+     with the page white above it continuing the band seamlessly. */
+  --header-white: 14.5rem;
+  --bg-y: calc(var(--header-white) - 0.12 * 177.78vw);
+
+  /* Header: the space between the logo and the subtitle line, and the height
+     of a nav link, so the subtitle can be lifted onto the nav's line */
+  --logo-gap: var(--space-6);
+  --nav-line: calc(var(--text-xs) * 1.5 + 2 * var(--space-1));
+
+  /* Motion */
   --duration-base: 240ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 64rem) {
+  :root {
+    --header-white: 13rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    /* Logo row + nav row. The band is shorter here, so the image moves down
+       and the page white above it continues the band seamlessly. */
+    --header-white: 10rem;
+  }
 }
 
 /* ==========================================================================
@@ -53,43 +123,111 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--color-paper);
+}
+
 body {
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--text-md);
+  font-weight: var(--weight-small);
   line-height: 1.5;
   color: var(--color-ink);
-  background: var(--color-wall);
+  /* Transparent, or it would paint over the fixed background layer */
+  background: transparent;
   -webkit-font-smoothing: antialiased;
+  /* Only the loaded weights, no italic: never fake bold or slanted text */
+  font-synthesis: none;
+}
+
+/* The shattered-glass background, the same on every page. Positioned on the
+   page (not fixed), so it scrolls and the page always reaches the photo's end. */
+body::before {
+  content: "";
+  position: absolute;
+  top: var(--bg-y);
+  left: 0;
+  z-index: -1;
+  /* The full screen width, in the photo's own proportions: never stretched */
+  width: 100%;
+  aspect-ratio: 1080 / 1920;
+  background: url("/BG2.png") center top / 100% auto no-repeat;
+  /* Where the page is longer than the photo, its last edge fades into the page white */
+  -webkit-mask-image: linear-gradient(to bottom, #000 94%, transparent);
+  mask-image: linear-gradient(to bottom, #000 94%, transparent);
 }
 
 main {
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-6);
+  padding: 0 var(--space-4) var(--space-6);
 }
 
 /* ==========================================================================
-   App shell
+   App shell: logo and nav straight on the white band, no box behind them.
+   The logo has its own row; the nav sits on the right of the next row, which
+   is the line of the page's subtitle ("The collection", ...).
    ========================================================================== */
 
 .site-header {
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-bottom: 1px solid var(--color-rule);
+  padding: var(--space-4) var(--space-4) 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: var(--logo-gap);
 }
 
-.site-header__wordmark {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  letter-spacing: 0.02em;
+.site-header__logo {
+  grid-column: 1 / -1;
+  display: block;
+  width: clamp(27rem, 54vw, 45rem);
+  max-width: 100%;
+  /* With the width and height attributes: the logo's original proportions */
+  height: auto;
+}
+
+.site-nav {
+  grid-column: 2;
+  justify-self: end;
+}
+
+/* Lift the subtitle onto the nav's line (the nav link has a little padding
+   above its text, so the subtitle stays that much lower) */
+.page-header {
+  margin-top: calc(var(--space-1) - var(--nav-line));
+}
+
+@media (max-width: 64rem) {
+  .site-header__logo {
+    width: clamp(25.5rem, 69vw, 36rem);
+  }
+}
+
+/* Phones: not enough width for subtitle and nav side by side, so the nav
+   gets its own line under the logo and the subtitle follows below it */
+@media (max-width: 40rem) {
+  :root {
+    --logo-gap: var(--space-5);
+  }
+
+  .site-nav {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .page-header {
+    margin-top: var(--space-5);
+  }
+
+  .site-header__logo {
+    width: min(100%, 30rem);
+  }
 }
 
 .status-message {
   margin: var(--space-6) auto;
-  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-style: italic;
   color: var(--color-ink-muted);
@@ -107,7 +245,7 @@ main {
 .page-header__eyebrow {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-large);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-accent);
@@ -115,164 +253,417 @@ main {
 
 .page-header__title {
   margin: 0;
-  font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 400;
+  font-weight: var(--weight-large);
   line-height: 1.05;
   letter-spacing: -0.01em;
 }
 
-nav {
-  position: fixed;
+/* ==========================================================================
+   Navigation: wall-label links, the current room marked in the accent
+   ========================================================================== */
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.site-nav a {
+  position: relative;
+  padding: var(--space-1) 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-large);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  /* The same red as the page subtitle on this line */
+  color: var(--color-accent);
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+/* The marker grows from the left under the current link */
+.site-nav a::after {
+  content: "";
+  position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
-  padding: 1rem;
-  background: #222;
+  height: 2px;
+  /* The blue of the broken glass, under the red links */
+  background: var(--color-glass);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
-nav a {
-  color: #ccc;
-  text-decoration: none;
+/* Hover: the marker grows under any link; the current link keeps it */
+.site-nav a:hover::after,
+.site-nav a.active::after {
+  transform: scaleX(1);
 }
 
-nav a.active {
-  color: white;
-  text-decoration: underline;
+.site-nav a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav a,
+  .site-nav a::after {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
-   Gallery: art list and matted art piece previews
+   Glass cards: Gallery and period pages (.art-piece), Spotlight (.spotlight)
+   and the Epoch overview (.epoch-card). The card holds the artwork and its text.
+   ========================================================================== */
+
+.art-piece,
+.spotlight,
+.epoch-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--card-text);
+  background: var(--card-sheen), var(--card-black);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
+  border-radius: 0;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Inner frame: a 1px black line just inside the card's edge */
+.art-piece::after,
+.spotlight::after,
+.epoch-card::after {
+  content: "";
+  position: absolute;
+  inset: var(--card-line-inset);
+  border: var(--card-line);
+  pointer-events: none;
+}
+
+/* Hover: the card lifts, grows a little and casts a deeper shadow (above its
+   neighbours), and the artwork slowly zooms in, inside its frame */
+.art-piece:hover,
+.spotlight:hover,
+.epoch-card:hover {
+  z-index: 1;
+  transform: translateY(-10px) scale(1.03);
+  box-shadow: var(--card-shadow-raised);
+}
+
+.art-piece:hover .art-piece__frame img,
+.spotlight:hover .spotlight__frame img,
+.epoch-card:hover .epoch-card__frame img {
+  transform: scale(1.045);
+}
+
+/* Click: the card's three lines (inner frame, artwork border, text frame)
+   turn white while the card is pressed */
+.art-piece:active::after,
+.spotlight:active::after,
+.epoch-card:active::after,
+.art-piece:active .art-piece__frame img,
+.spotlight:active .spotlight__frame img,
+.epoch-card:active .epoch-card__frame img,
+.art-piece:active .art-piece__label,
+.spotlight:active .spotlight__label,
+.epoch-card:active .epoch-card__title {
+  border-color: #fff;
+}
+
+/* Image area: a fixed ratio set by the layout, never by the image */
+.art-piece__frame,
+.spotlight__frame,
+.epoch-card__frame {
+  display: grid;
+  /* One cell sized by the card, so a large image can't stretch it */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  /* Without this, aspect-ratio gives way to a tall image's height */
+  overflow: hidden;
+  width: 100%;
+  padding: var(--space-3);
+}
+
+/* The artwork: whole and in its own proportions (contained, never cropped or
+   stretched), sized to the painting so its 1px border hugs the artwork */
+.art-piece__frame img,
+.spotlight__frame img,
+.epoch-card__frame img {
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: var(--card-line);
+  transition:
+    transform 500ms var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+/* The card's text in a thin black frame, like the artwork */
+.art-piece__label,
+.spotlight__label,
+.epoch-card__title {
+  border: var(--card-line);
+  transition: border-color var(--duration-base) var(--ease-out);
+}
+
+.art-piece::after,
+.spotlight::after,
+.epoch-card::after {
+  transition: border-color var(--duration-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-piece,
+  .spotlight,
+  .epoch-card,
+  .art-piece__frame img,
+  .spotlight__frame img,
+  .epoch-card__frame img {
+    transition: none;
+  }
+
+  /* The card still grows a little (instantly, without the lift); only the
+     artwork's slow zoom is dropped */
+  .art-piece:hover,
+  .spotlight:hover,
+  .epoch-card:hover {
+    transform: scale(1.03);
+  }
+
+  .art-piece:hover .art-piece__frame img,
+  .spotlight:hover .spotlight__frame img,
+  .epoch-card:hover .epoch-card__frame img {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Gallery: art list of identical cards
    ========================================================================== */
 
 .art-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  /* At least 14rem per card and never more than 4 cards in a row:
+     4 at the widest layout, 3 on tablets, 1 on phones */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(14rem, (100% - 3 * var(--space-5)) / 4), 1fr)
+  );
+  /* Every row as tall as the tallest card, so all cards are identical */
+  grid-auto-rows: 1fr;
   gap: var(--space-6) var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.art-piece {
-  position: relative;
-  margin: 0;
+.art-list > li {
+  display: flex;
 }
 
-/* The frame shows the whole artwork on a mat, whatever its proportions */
+.art-list > li > .art-piece {
+  flex: 1;
+}
+
 .art-piece__frame {
   aspect-ratio: 4 / 5;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: var(--color-mat);
-  box-shadow: var(--shadow-frame);
-  transition:
-    transform var(--duration-base) var(--ease-out),
-    box-shadow var(--duration-base) var(--ease-out);
 }
 
-.art-piece:hover .art-piece__frame {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-frame-raised);
-}
-
-.art-piece img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* Wall label */
+/* Label */
 .art-piece__label {
-  margin-top: var(--space-3);
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--color-rule);
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 
+/* Card text: no italic; the artist is bigger and in the larger-text weight.
+   The original font drew taller than its size, so wrapped lines need a roomy line-height. */
 .art-piece__title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.25;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-small);
+  line-height: 1.8;
+  color: var(--card-text);
 }
 
 .art-piece__artist {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  color: var(--color-ink-muted);
+  font-weight: var(--weight-large);
+  line-height: 1.7;
+  color: var(--card-text);
+}
+
+/* ==========================================================================
+   Pages: << and >> on the right, above and below the cards (24 per page)
+   ========================================================================== */
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.paginated > .pager:first-child {
+  margin-bottom: var(--space-4);
+}
+
+.paginated > .pager:last-child {
+  margin-top: var(--space-5);
+}
+
+/* Small glass tiles, matching the cards */
+.pager__button {
+  position: relative;
+  min-width: 3.5rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-small);
+  /* Tight, so >> and << read as one sign */
+  letter-spacing: 0.02em;
+  color: var(--card-text);
+  cursor: pointer;
+  background: var(--card-sheen), var(--card-black);
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--card-shadow);
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.pager__button::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: var(--card-line);
+  pointer-events: none;
+}
+
+.pager__button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow-raised);
+}
+
+.pager__button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art-piece__frame {
+  .pager__button {
     transition: none;
   }
 
-  .art-piece:hover .art-piece__frame {
+  .pager__button:hover {
     transform: none;
   }
 }
 
 /* ==========================================================================
-   Spotlight: one featured work hung alone on the wall
+   Spotlight: one featured work in a single card
    ========================================================================== */
 
 .spotlight {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
+  width: min(100%, 32rem);
+  margin: 0 auto;
 }
 
-/* The mat hugs the artwork, whatever its proportions */
 .spotlight__frame {
-  max-width: 100%;
-  padding: var(--space-5);
-  background: var(--color-mat);
-  box-shadow: var(--shadow-frame-raised);
+  aspect-ratio: 4 / 5;
 }
 
-.spotlight__frame img {
-  display: block;
-  max-width: 100%;
-  max-height: min(70vh, 40rem);
-  object-fit: contain;
-}
-
-/* Wall label */
+/* Label */
 .spotlight__label {
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-rule);
+  margin: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-3);
   text-align: center;
 }
 
 .spotlight__artist {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  line-height: 1.2;
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  font-weight: var(--weight-large);
+  line-height: 1.6;
+  color: var(--card-text);
 }
 
 .spotlight__title {
-  margin: var(--space-1) 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-style: italic;
-  color: var(--color-ink-muted);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.8;
+  color: var(--card-text);
+}
+
+/* ==========================================================================
+   Epoch: one card per period
+   ========================================================================== */
+
+.epoch-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Every row as tall as the tallest card, so all cards are identical */
+  grid-auto-rows: 1fr;
+  gap: var(--space-6) var(--space-5);
+}
+
+.epoch-card__link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.epoch-card__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
+}
+
+.epoch-card__frame {
+  aspect-ratio: 4 / 3;
+}
+
+.epoch-card__empty {
+  margin: 0;
+  color: var(--card-text-muted);
+  text-align: center;
+}
+
+/* Label */
+.epoch-card__title {
+  margin: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: clamp(0.875rem, 1.6vw, 1.05rem);
+  font-weight: var(--weight-large);
+  line-height: 1.7;
+  color: var(--card-text);
+}
+
+.epoch-card__centuries {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-small);
+  color: var(--card-text);
 }
 
 @media (max-width: 40rem) {
-  .spotlight__frame {
-    padding: var(--space-3);
+  .epoch-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
