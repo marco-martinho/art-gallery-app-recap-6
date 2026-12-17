@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import ColorPalette from "../ColorPalette/ColorPalette";
 import FavoriteButton from "../FavoriteButton/FavoriteButton";
 import type { ArtPiece } from "../../types";
 
@@ -19,7 +20,7 @@ export default function ArtPieceDetails({
   isFavorite,
   onToggleFavorite,
 }: ArtPieceDetailsProps) {
-  const { name, artist, imageSource, year, genre } = artPiece;
+  const { name, artist, imageSource, year, genre, colors = [] } = artPiece;
 
   return (
     <article
@@ -28,6 +29,8 @@ export default function ArtPieceDetails({
       <div className="art-piece-details__frame">
         <img src={imageSource} alt={`${name} by ${artist}`} />
       </div>
+      {/* Directly under the artwork, as in the wireframe */}
+      <ColorPalette colors={colors} />
       {/* In the card's top-right corner, beside the artwork, as on the other cards */}
       <FavoriteButton
         isFavorite={isFavorite}
