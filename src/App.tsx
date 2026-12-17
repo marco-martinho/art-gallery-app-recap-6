@@ -1,5 +1,6 @@
 import "./styles.css";
 
+import { useState } from "react";
 import { Route, Routes } from "react-router";
 import useSWR from "swr";
 
@@ -10,16 +11,28 @@ import EpochDetailsPage from "./pages/EpochDetailsPage/EpochDetailsPage";
 import EpochPage from "./pages/EpochPage/EpochPage";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
 import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
-import type { ArtPiece } from "./types";
+import type { ArtPiece, ArtPieceInfo } from "./types";
+import { toggleFavorite } from "./utils/artPiecesInfo";
 
 const ART_API_URL = "https://example-apis.vercel.app/api/art";
 
 type AppContentProps = {
   artPieces: ArtPiece[] | undefined;
   error: Error | undefined;
+  artPiecesInfo: ArtPieceInfo[];
+  onToggleFavorite: (slug: string) => void;
+  spotlightSlug: string | undefined;
+  onSpotlightPick: (slug: string) => void;
 };
 
-function AppContent({ artPieces, error }: AppContentProps) {
+function AppContent({
+  artPieces,
+  error,
+  artPiecesInfo,
+  onToggleFavorite,
+  spotlightSlug,
+  onSpotlightPick,
+}: AppContentProps) {
   if (error) {
     return (
       <p className="status-message" role="alert">
@@ -36,21 +49,36 @@ function AppContent({ artPieces, error }: AppContentProps) {
     );
   }
 
+  // Every page reads and changes the same favorites
+  const favoriteProps = { artPiecesInfo, onToggleFavorite };
+
   return (
     <Routes>
-      <Route path="/" element={<SpotlightPage artPieces={artPieces} />} />
+      <Route
+        path="/"
+        element={
+          <SpotlightPage
+            artPieces={artPieces}
+            {...favoriteProps}
+            spotlightSlug={spotlightSlug}
+            onSpotlightPick={onSpotlightPick}
+          />
+        }
+      />
       <Route
         path="/art-pieces"
-        element={<GalleryPage artPieces={artPieces} />}
+        element={<GalleryPage artPieces={artPieces} {...favoriteProps} />}
       />
       <Route
         path="/art-pieces/:slug"
-        element={<ArtPieceDetailsPage artPieces={artPieces} />}
+        element={
+          <ArtPieceDetailsPage artPieces={artPieces} {...favoriteProps} />
+        }
       />
       <Route path="/epoch" element={<EpochPage artPieces={artPieces} />} />
       <Route
         path="/art-periods/:period"
-        element={<EpochDetailsPage artPieces={artPieces} />}
+        element={<EpochDetailsPage artPieces={artPieces} {...favoriteProps} />}
       />
       <Route
         path="*"
@@ -62,6 +90,16 @@ function AppContent({ artPieces, error }: AppContentProps) {
 
 export default function App() {
   const { data, error } = useSWR<ArtPiece[], Error>(ART_API_URL, fetcher);
+  // State shared by all routes lives here, above the Routes. The fetched art
+  // pieces stay unchanged; this list is linked to them by slug.
+  const [artPiecesInfo, setArtPiecesInfo] = useState<ArtPieceInfo[]>([]);
+  // The Spotlight's piece, so Back from its details page shows it again.
+  // It lasts for the session; a reload picks a new one.
+  const [spotlightSlug, setSpotlightSlug] = useState<string>();
+
+  function handleToggleFavorite(slug: string) {
+    setArtPiecesInfo((current) => toggleFavorite(current, slug));
+  }
 
   return (
     <>
@@ -76,7 +114,14 @@ export default function App() {
         <Navigation />
       </header>
       <main>
-        <AppContent artPieces={data} error={error} />
+        <AppContent
+          artPieces={data}
+          error={error}
+          artPiecesInfo={artPiecesInfo}
+          onToggleFavorite={handleToggleFavorite}
+          spotlightSlug={spotlightSlug}
+          onSpotlightPick={setSpotlightSlug}
+        />
       </main>
     </>
   );

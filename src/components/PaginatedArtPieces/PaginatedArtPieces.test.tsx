@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
 import PaginatedArtPieces from "./PaginatedArtPieces";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
 
 function createArtPieces(count: number): ArtPiece[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -31,18 +31,30 @@ function titles(from: number, to: number) {
 
 test("shows every art piece and no page buttons for 24 art pieces", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(24)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(24)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
   expect(getTitles()).toEqual(titles(1, 24));
-  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /^(Next|Previous) page$/ })
+  ).not.toBeInTheDocument();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 });
 
 test("shows the first 24 art pieces and a next button above and below them", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(25)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(25)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -56,7 +68,12 @@ test("shows the first 24 art pieces and a next button above and below them", () 
 test("labels the page buttons >> and << and groups them in navigations", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(30)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -80,7 +97,12 @@ test("labels the page buttons >> and << and groups them in navigations", async (
 
 test("places one group of page buttons above the list and one below it", () => {
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(30)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -98,7 +120,12 @@ test("places one group of page buttons above the list and one below it", () => {
 test("shows the next group of art pieces when >> is clicked", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(30)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -116,7 +143,12 @@ test("shows the next group of art pieces when >> is clicked", async () => {
 test("goes back to the previous group when << is clicked", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(30)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -129,7 +161,12 @@ test("goes back to the previous group when << is clicked", async () => {
 test("shows both buttons on a page in the middle", async () => {
   const user = userEvent.setup();
   render(
-    <PaginatedArtPieces artPieces={createArtPieces(49)} label="Gallery" />,
+    <PaginatedArtPieces
+      artPieces={createArtPieces(49)}
+      label="Gallery"
+      artPiecesInfo={[]}
+      onToggleFavorite={vi.fn()}
+    />,
     { wrapper: MemoryRouter }
   );
 
@@ -154,7 +191,12 @@ test("brings the start of the new group into view after a page change", async ()
 
   try {
     render(
-      <PaginatedArtPieces artPieces={createArtPieces(30)} label="Gallery" />,
+      <PaginatedArtPieces
+        artPieces={createArtPieces(30)}
+        label="Gallery"
+        artPiecesInfo={[]}
+        onToggleFavorite={vi.fn()}
+      />,
       { wrapper: MemoryRouter }
     );
 
@@ -188,6 +230,8 @@ function renderAt(url: string, count: number) {
               <PaginatedArtPieces
                 artPieces={createArtPieces(count)}
                 label="Gallery"
+                artPiecesInfo={[]}
+                onToggleFavorite={vi.fn()}
               />
               <LocationProbe />
             </>
@@ -231,4 +275,33 @@ test("shows the last page for a page past the end", () => {
   renderAt("/art-pieces?page=99", 30);
 
   expect(getTitles()).toEqual(titles(25, 30));
+});
+
+test("passes the favorite status and the toggle to the cards of the page", async () => {
+  const user = userEvent.setup();
+  const onToggleFavorite = vi.fn();
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "art-piece-2", isFavorite: true },
+  ];
+  render(
+    <PaginatedArtPieces
+      artPieces={createArtPieces(3)}
+      label="Gallery"
+      artPiecesInfo={artPiecesInfo}
+      onToggleFavorite={onToggleFavorite}
+    />,
+    { wrapper: MemoryRouter }
+  );
+
+  expect(
+    screen.getByRole("button", { name: "Favorite Art piece 2" })
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    screen.getByRole("button", { name: "Favorite Art piece 1" })
+  ).toHaveAttribute("aria-pressed", "false");
+
+  await user.click(
+    screen.getByRole("button", { name: "Favorite Art piece 3" })
+  );
+  expect(onToggleFavorite).toHaveBeenCalledWith("art-piece-3");
 });

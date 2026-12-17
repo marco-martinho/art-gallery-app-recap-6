@@ -10,7 +10,7 @@ import {
 } from "react-router";
 
 import ArtPieceDetailsPage from "./ArtPieceDetailsPage";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
 
 const artPieces: ArtPiece[] = [
   {
@@ -44,7 +44,13 @@ function renderDetailsPage(entries: InitialEntry[]) {
       <Routes>
         <Route
           path="/art-pieces/:slug"
-          element={<ArtPieceDetailsPage artPieces={artPieces} />}
+          element={
+            <ArtPieceDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={[]}
+              onToggleFavorite={vi.fn()}
+            />
+          }
         />
         <Route path="*" element={<LocationProbe />} />
       </Routes>
@@ -166,4 +172,36 @@ test("scrolls to the top when it opens and when the art piece changes", async ()
   ).toBeInTheDocument();
   expect(scrollTo).toHaveBeenCalledTimes(2);
   expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+});
+
+test("shows the favorite status of the art piece and toggles it by slug", async () => {
+  const user = userEvent.setup();
+  const onToggleFavorite = vi.fn();
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: true },
+  ];
+  render(
+    <MemoryRouter initialEntries={["/art-pieces/the-harvesters"]}>
+      <Routes>
+        <Route
+          path="/art-pieces/:slug"
+          element={
+            <ArtPieceDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={artPiecesInfo}
+              onToggleFavorite={onToggleFavorite}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  const button = screen.getByRole("button", {
+    name: "Favorite The Harvesters",
+  });
+  expect(button).toHaveAttribute("aria-pressed", "true");
+
+  await user.click(button);
+  expect(onToggleFavorite).toHaveBeenCalledWith("the-harvesters");
 });

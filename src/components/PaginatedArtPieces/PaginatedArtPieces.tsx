@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useSearchParams } from "react-router";
 
 import ArtPieces from "../ArtPieces/ArtPieces";
-import type { ArtPiece } from "../../types";
+import type { ArtPiece, ArtPieceInfo } from "../../types";
 
 // 4 columns x 6 rows at the widest layout
 export const PAGE_SIZE = 24;
@@ -18,11 +18,15 @@ type PaginatedArtPiecesProps = {
   artPieces: ArtPiece[];
   // Names the page navigation for screen readers, e.g. "Gallery pages"
   label: string;
+  artPiecesInfo: ArtPieceInfo[];
+  onToggleFavorite: (slug: string) => void;
 };
 
 export default function PaginatedArtPieces({
   artPieces,
   label,
+  artPiecesInfo,
+  onToggleFavorite,
 }: PaginatedArtPiecesProps) {
   // The page lives in the URL, so it survives a visit to a details page
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,7 +90,11 @@ export default function PaginatedArtPieces({
   return (
     <div className="paginated" ref={topRef}>
       {renderPageButtons()}
-      <ArtPieces artPieces={visibleArtPieces} />
+      <ArtPieces
+        artPieces={visibleArtPieces}
+        artPiecesInfo={artPiecesInfo}
+        onToggleFavorite={onToggleFavorite}
+      />
       {renderPageButtons()}
     </div>
   );

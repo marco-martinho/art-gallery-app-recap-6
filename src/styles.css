@@ -23,12 +23,13 @@
    ========================================================================== */
 
 :root {
-  /* Colors: white paper (the white of BG2.png), ink for text, one accent */
+  /* Colors: white paper (the white of the background photo), ink for text,
+     one accent (the red of its glass) */
   --color-paper: #fefefe;
   --color-ink: #1f1c18;
   --color-ink-muted: #3d3832;
   --color-accent: #b3261e;
-  /* The steel blue of the shattered glass in BG2.png */
+  /* The steel blue of the shattered glass in the background photo */
   --color-glass: #3b7bbf;
 
   /* Typography: one family everywhere, two weights for the hierarchy
@@ -78,6 +79,12 @@
   /* The card's inner frame and the artwork's border */
   --card-line: 1px solid #000;
   --card-line-inset: 6px;
+  /* The favorite heart in the card's top-right corner: 16px in from the
+     card's edge (8px clear of a favorite's 2px frame, which ends 8px in),
+     20px tall. The artwork starts at least 8px below it: 44px from the top. */
+  --heart-inset: 1rem;
+  --heart-size: 1.25rem;
+  --heart-zone: calc(var(--heart-inset) + var(--heart-size) + 0.5rem);
   --card-text: #fff;
   --card-text-muted: rgb(255 255 255 / 0.72);
 
@@ -352,18 +359,40 @@ main {
   pointer-events: none;
 }
 
+/* A favorite's inner frame turns the red of the nav letters. Before the
+   click rules below, so a pressed card still flashes white. */
+.art-piece-card--favorite .art-piece::after,
+.spotlight-card--favorite .spotlight::after,
+.art-piece-details--favorite::after {
+  border: 2px solid var(--color-accent);
+}
+
+/* The list and Spotlight cards sit in a wrapper with their heart beside them
+   (a button can't be inside the card's link). The wrapper lifts, so the
+   heart moves with its card. */
+.art-piece-card,
+.spotlight-card {
+  position: relative;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
 /* Hover: the card lifts, grows a little and casts a deeper shadow (above its
    neighbours), and the artwork slowly zooms in, inside its frame */
-.art-piece:hover,
-.spotlight:hover,
+.art-piece-card:hover,
+.spotlight-card:hover,
 .epoch-card:hover {
   z-index: 1;
   transform: translateY(-10px) scale(1.03);
+}
+
+.art-piece-card:hover .art-piece,
+.spotlight-card:hover .spotlight,
+.epoch-card:hover {
   box-shadow: var(--card-shadow-raised);
 }
 
-.art-piece:hover .art-piece__frame img,
-.spotlight:hover .spotlight__frame img,
+.art-piece-card:hover .art-piece__frame img,
+.spotlight-card:hover .spotlight__frame img,
 .epoch-card:hover .epoch-card__frame img {
   transform: scale(1.045);
 }
@@ -395,6 +424,18 @@ main {
   overflow: hidden;
   width: 100%;
   padding: var(--space-3);
+}
+
+/* Cards with a heart: a taller top padding keeps the artwork below the
+   heart (--heart-zone from the card's edge, minus the card's own padding).
+   The hover zoom stays inside the artwork's box (the frame's padding is
+   clipped), so it never grows into the corner where the heart sits. */
+.art-piece__frame,
+.spotlight__frame {
+  padding-top: calc(var(--heart-zone) - var(--space-3));
+  clip-path: inset(
+    calc(var(--heart-zone) - var(--space-3)) var(--space-3) var(--space-3)
+  );
 }
 
 /* The artwork: whole and in its own proportions (contained, never cropped or
@@ -434,6 +475,8 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .art-piece,
   .spotlight,
+  .art-piece-card,
+  .spotlight-card,
   .epoch-card,
   .art-piece__frame img,
   .spotlight__frame img,
@@ -443,14 +486,14 @@ main {
 
   /* The card still grows a little (instantly, without the lift); only the
      artwork's slow zoom is dropped */
-  .art-piece:hover,
-  .spotlight:hover,
+  .art-piece-card:hover,
+  .spotlight-card:hover,
   .epoch-card:hover {
     transform: scale(1.03);
   }
 
-  .art-piece:hover .art-piece__frame img,
-  .spotlight:hover .spotlight__frame img,
+  .art-piece-card:hover .art-piece__frame img,
+  .spotlight-card:hover .spotlight__frame img,
   .epoch-card:hover .epoch-card__frame img {
     transform: none;
   }
@@ -480,8 +523,14 @@ main {
   display: flex;
 }
 
-/* The whole card is a link to its details page */
-.art-list > li > .art-piece__link {
+/* The whole card is a link to its details page; the wrapper holds it and
+   its heart */
+.art-list > li > .art-piece-card {
+  display: flex;
+  flex: 1;
+}
+
+.art-piece-card > .art-piece__link {
   display: flex;
   flex: 1;
   color: inherit;
@@ -565,6 +614,15 @@ main {
     box-shadow var(--duration-base) var(--ease-out);
 }
 
+/* The Back button is glass like the cards: the same blur behind it. No
+   sheen: across a tile this small it would cover half the button and lighten
+   it, so the plain card black shows, as on most of a card's surface. */
+.back-button {
+  background: var(--card-black);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
+}
+
 .pager__button::after,
 .back-button::after {
   content: "";
@@ -572,6 +630,15 @@ main {
   inset: 3px;
   border: var(--card-line);
   pointer-events: none;
+}
+
+/* Click: the inner frame turns white while pressed, as on the cards */
+.back-button::after {
+  transition: border-color var(--duration-base) var(--ease-out);
+}
+
+.back-button:active::after {
+  border-color: #fff;
 }
 
 .pager__button:hover,
@@ -588,7 +655,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .pager__button,
-  .back-button {
+  .back-button,
+  .back-button::after {
     transition: none;
   }
 
@@ -612,6 +680,17 @@ main {
   margin-bottom: var(--space-4);
 }
 
+/* Period page: Back sits over the cards, on the left of the pager's row
+   (same height and margin). The list and the empty message start below it. */
+.epoch-details-page .back-button {
+  float: left;
+}
+
+.epoch-details-page .art-list,
+.epoch-details-page .status-message {
+  clear: both;
+}
+
 /* Not clickable, so it has no hover lift or click effect */
 .art-piece-details {
   align-items: center;
@@ -625,6 +704,8 @@ main {
   display: flex;
   justify-content: center;
   height: auto;
+  /* The artwork starts below the heart (see --heart-zone) */
+  padding-top: calc(var(--heart-zone) - var(--space-4));
 }
 
 /* Large, whole, and never taller than the screen */
@@ -685,6 +766,10 @@ main {
     padding: var(--space-3);
   }
 
+  .art-piece-details__frame {
+    padding-top: calc(var(--heart-zone) - var(--space-3));
+  }
+
   .art-piece-details__frame img {
     max-height: 70vh;
   }
@@ -707,9 +792,21 @@ main {
    Spotlight: one featured work in a single card
    ========================================================================== */
 
-.spotlight {
+.spotlight-card {
   width: min(100%, 32rem);
   margin: 0 auto;
+}
+
+/* The whole card is a link to its details page */
+.spotlight__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.spotlight__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
 }
 
 .spotlight__frame {
@@ -795,24 +892,95 @@ main {
   }
 }
 
+/* ==========================================================================
+   Favorite button: only the heart, in the card's top-right corner
+   ========================================================================== */
+
+/* The heart sits 16px in from the card's top and right edges (--heart-inset):
+   8px clear of the inner frame, even a favorite's 2px line (8px in). The
+   artwork's frames start below --heart-zone, so the heart never covers a
+   painting. The button stays 44px square, an easy touch target, centred on
+   the heart; its invisible edge may pass the card's. */
 .favorite-button {
+  --button-size: 2.75rem;
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: calc(var(--heart-inset) - (var(--button-size) - var(--heart-size)) / 2);
+  right: calc(
+    var(--heart-inset) - (var(--button-size) - var(--heart-size)) / 2
+  );
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--button-size);
+  height: var(--button-size);
   padding: 0;
-  color: #444;
   cursor: pointer;
-  background: white;
-  border: none;
-  border-radius: 50%;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  /* A soft shadow keeps the heart readable over light paintings */
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
+  transition: filter var(--duration-base) var(--ease-out);
 }
 
-.favorite-button[aria-pressed="true"] {
-  color: #d6336c;
+/* No lift on hover: the heart never moves, only its shadow deepens */
+.favorite-button:hover {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.9));
+}
+
+.favorite-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Both layers fill the same grid cell, so they sit exactly on each other.
+   The PNGs are only shapes (masks); the colours come from the tokens. */
+.favorite-button__fill,
+.favorite-button__outline {
+  grid-area: 1 / 1;
+  width: var(--heart-size);
+  height: var(--heart-size);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* The red of the nav letters. heart-red.png is a slightly different heart:
+   at 96% it stays inside the outline and still fills it without a gap. */
+.favorite-button__fill {
+  background-color: var(--color-accent);
+  -webkit-mask-image: url("/heart-red.png");
+  mask-image: url("/heart-red.png");
+  -webkit-mask-size: 96%;
+  mask-size: 96%;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+/* The blue of the line under the nav, on top of the fill */
+.favorite-button__outline {
+  background-color: var(--color-glass);
+  -webkit-mask-image: url("/heart-border.png");
+  mask-image: url("/heart-border.png");
+  -webkit-mask-size: 100%;
+  mask-size: 100%;
+}
+
+/* A favorite: the red grows in from the centre inside the fixed outline */
+.favorite-button[aria-pressed="true"] .favorite-button__fill {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorite-button,
+  .favorite-button__fill {
+    transition: none;
+  }
 }
 
 .details img {
