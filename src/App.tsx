@@ -9,6 +9,7 @@ import { fetcher } from "./fetcher";
 import ArtPieceDetailsPage from "./pages/ArtPieceDetailsPage/ArtPieceDetailsPage";
 import EpochDetailsPage from "./pages/EpochDetailsPage/EpochDetailsPage";
 import EpochPage from "./pages/EpochPage/EpochPage";
+import FavoritesPage from "./pages/FavoritesPage/FavoritesPage";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
 import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
 import type { ArtPiece, ArtPieceInfo } from "./types";
@@ -79,6 +80,10 @@ function AppContent({
       <Route
         path="/art-periods/:period"
         element={<EpochDetailsPage artPieces={artPieces} {...favoriteProps} />}
+      />
+      <Route
+        path="/favorites"
+        element={<FavoritesPage artPieces={artPieces} {...favoriteProps} />}
       />
       <Route
         path="*"

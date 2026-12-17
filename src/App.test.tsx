@@ -154,6 +154,7 @@ test.each([
   { route: "/epoch", pageText: "Epoch" },
   { route: "/art-periods/modern-art", pageText: "Modern Art (XIX)" },
   { route: "/art-pieces/the-harvesters", pageText: "The Harvesters" },
+  { route: "/favorites", pageText: "Favorites" },
   { route: "/does-not-exist", pageText: "Page not found" },
 ])("renders exactly one navigation on $route", async ({ route, pageText }) => {
   mockFetchSuccess();
@@ -469,4 +470,124 @@ test("goes from Epoch to a period, an art piece, back to the period and back to 
   expect(
     screen.getByRole("heading", { level: 1, name: "Epoch" })
   ).toBeInTheDocument();
+});
+
+// A third art piece, so the Favorites page can leave one out
+const threeArtPieces: ArtPiece[] = [
+  ...artPieces,
+  {
+    slug: "starry-night",
+    name: "The Starry Night",
+    artist: "Vincent van Gogh",
+    imageSource: "https://example.com/starry-night.jpg",
+    year: "1889",
+    genre: "Landscape Painting",
+  },
+];
+
+// The favorites start empty: mark them in the Gallery, then open Favorites
+async function markInGalleryAndOpenFavorites(
+  user: ReturnType<typeof userEvent.setup>,
+  names: string[]
+) {
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+  for (const name of names) {
+    await user.click(getFavoriteButton(name));
+  }
+  await user.click(screen.getByRole("link", { name: "Favorites" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Favorites" })
+  ).toBeInTheDocument();
+}
+
+test("shows the art pieces marked in the Gallery on the Favorites page", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess(threeArtPieces);
+
+  renderApp("/art-pieces");
+  await markInGalleryAndOpenFavorites(user, [
+    "The Starry Night",
+    "The Harvesters",
+  ]);
+
+  expect(screen.getByRole("link", { name: "Favorites" })).toHaveClass("active");
+  expect(getListTitles()).toEqual(["The Harvesters", "The Starry Night"]);
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(getFavoriteButton("The Starry Night")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+});
+
+test("removes an art piece from the Favorites page when it is unmarked there", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess(threeArtPieces);
+
+  renderApp("/art-pieces");
+  await markInGalleryAndOpenFavorites(user, ["The Harvesters", "Rough Waves"]);
+
+  await user.click(getFavoriteButton("The Harvesters"));
+  expect(getListTitles()).toEqual(["Rough Waves"]);
+
+  await user.click(getFavoriteButton("Rough Waves"));
+  expect(screen.getByText("No favorites yet.")).toBeInTheDocument();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+  // Unmarked on Favorites, they are no favorites in the Gallery either
+  await user.click(screen.getByRole("link", { name: "Gallery" }));
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+});
+
+test("goes from Favorites to an art piece and back to Favorites", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await markInGalleryAndOpenFavorites(user, ["Rough Waves"]);
+
+  await user.click(screen.getByRole("heading", { name: "Rough Waves" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Rough Waves" })
+  ).toBeInTheDocument();
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Favorites" })
+  ).toBeInTheDocument();
+  expect(getListTitles()).toEqual(["Rough Waves"]);
+});
+
+test("leaves out an art piece unmarked on its details page after Back to Favorites", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await markInGalleryAndOpenFavorites(user, ["The Harvesters", "Rough Waves"]);
+
+  await user.click(screen.getByRole("heading", { name: "Rough Waves" }));
+  await user.click(getFavoriteButton("Rough Waves"));
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Favorites" })
+  ).toBeInTheDocument();
+  expect(getListTitles()).toEqual(["The Harvesters"]);
 });
