@@ -82,6 +82,40 @@ test("keeps only the Epoch link highlighted on a period's detail page", () => {
   expectInactive("Gallery");
 });
 
+test("displays the Favorites link last, after Epoch", () => {
+  renderNavigation("/");
+
+  const links = screen.getAllByRole("link");
+  expect(links.map((link) => link.textContent)).toEqual([
+    "Spotlight",
+    "Gallery",
+    "Epoch",
+    "Favorites",
+  ]);
+  expect(screen.getByRole("link", { name: "Favorites" })).toHaveAttribute(
+    "href",
+    "/favorites"
+  );
+});
+
+test("highlights only the Favorites link on /favorites", () => {
+  renderNavigation("/favorites");
+
+  expectActive("Favorites");
+  expectInactive("Spotlight");
+  expectInactive("Gallery");
+  expectInactive("Epoch");
+});
+
+test.each(["/", "/art-pieces", "/epoch", "/art-pieces/the-harvesters"])(
+  "does not highlight the Favorites link on %s",
+  (route) => {
+    renderNavigation(route);
+
+    expectInactive("Favorites");
+  }
+);
+
 test("highlights no link on an unknown route", () => {
   renderNavigation("/does-not-exist");
 

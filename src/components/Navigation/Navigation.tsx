@@ -19,6 +19,7 @@ export default function Navigation() {
       >
         Epoch
       </NavLink>
+      <NavLink to="/favorites">Favorites</NavLink>
     </nav>
   );
 }
