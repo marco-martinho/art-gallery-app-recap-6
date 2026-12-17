@@ -35,14 +35,16 @@ Added in planning (decisions 1–4):
 
 7. A piece's favorite status is the same wherever it appears: Gallery, period lists, Spotlight and Details.
 8. Spotlight → Details → Back returns to the Spotlight, showing the same piece.
-9. A period page has a "Back to Epoch" button that returns to the Epoch page.
+9. A period page has a "Back" button that returns to the Epoch page.
 
 ## Agreed navigation flows
 
-- Spotlight → Details → Back to Spotlight (same piece). **New.**
-- Gallery → Details → Back to Gallery. Already works; kept.
-- Epoch → Historical Art → Details → Back to Historical Art → Back to Epoch. The first Back already works; "Back to Epoch" is **new**.
-- Favorites → Details → Back to Favorites. The Favorites page is issue #9. Its cards reuse `ArtPieces` → `ArtPiecePreview`, which sets `state.from`, so this flow works through the shared Back logic once #9 adds the page. Nothing for it is built here.
+Every Back button reads just "Back"; where it goes follows from the navigation flow.
+
+- Spotlight → Details → Back (to the Spotlight, same piece). **New.**
+- Gallery → Details → Back (to the Gallery). Already works; kept.
+- Epoch → Historical Art → Details → Back (to Historical Art) → Back (to Epoch). The first Back already works; the period page's Back is **new**.
+- Favorites → Details → Back (to Favorites). The Favorites page is issue #9. Its cards reuse `ArtPieces` → `ArtPiecePreview`, which sets `state.from`, so this flow works through the shared Back logic once #9 adds the page. Nothing for it is built here.
 
 ## Implementation approach
 
