@@ -11,9 +11,21 @@ export type ArtPiece = {
   genre: string;
 };
 
+// One comment on an art piece. `id` tells comments apart, even two with the
+// same text and time. `date` is an ISO 8601 string (toISOString()), so it can
+// be stored as is and shown in the reader's own locale.
+export type ArtPieceComment = {
+  id: string;
+  text: string;
+  date: string;
+};
+
 // The app's own information on an art piece, linked to it by its slug.
 // The fetched art pieces are never changed.
 export type ArtPieceInfo = {
   slug: string;
   isFavorite: boolean;
+  // Newest first. Missing until the first comment is written, so entries
+  // created only by marking a favorite keep their shape.
+  comments?: ArtPieceComment[];
 };
