@@ -288,3 +288,35 @@ test("shows no comment section for an unknown slug", () => {
   ).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
+
+test("displays the color palette of the art piece in the URL", () => {
+  const piecesWithColors: ArtPiece[] = [
+    { ...artPieces[0], colors: ["#37412E", "#8D7332"] },
+    { ...artPieces[1], colors: ["#718F98"] },
+  ];
+  render(
+    <MemoryRouter initialEntries={["/art-pieces/the-harvesters"]}>
+      <Routes>
+        <Route
+          path="/art-pieces/:slug"
+          element={
+            <ArtPieceDetailsPage
+              artPieces={piecesWithColors}
+              artPiecesInfo={[]}
+              onToggleFavorite={vi.fn()}
+              onAddComment={vi.fn()}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  const palette = screen.getByRole("list", { name: "Color palette" });
+  expect(
+    within(palette)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent)
+  ).toEqual(["#37412E", "#8D7332"]);
+  expect(screen.queryByText("#718F98")).not.toBeInTheDocument();
+});

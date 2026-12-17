@@ -9,6 +9,9 @@ export type ArtPiece = {
   year: string;
   // Present on every art piece in the API, e.g. "Landscape Painting".
   genre: string;
+  // The artwork's palette as hex values ("#37412E"), in the API's order.
+  // Optional so fixtures that don't need it can leave it out.
+  colors?: string[];
 };
 
 // One comment on an art piece. `id` tells comments apart, even two with the

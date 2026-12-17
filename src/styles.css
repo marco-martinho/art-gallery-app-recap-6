@@ -750,6 +750,7 @@ main {
 
 /* Small labels: strong contrast, white on the near-black card */
 .art-piece-details__facts dt,
+.color-palette__code,
 .comments__title,
 .comment-form__label {
   font-size: var(--text-xs);
@@ -766,8 +767,58 @@ main {
   color: var(--card-text);
 }
 
-/* Phones: the facts stack, each term above its value */
+/* The artwork's colors, centred under it: each circle above its hex code.
+   Not clickable, so, like the card, no hover or motion. */
+.color-palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.color-palette__color {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A muted white ring, the comment field's edge: a dark color would
+   otherwise disappear into the near-black glass */
+.color-palette__swatch {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--card-text-muted);
+  border-radius: 50%;
+}
+
+/* The code appears only while the pointer is over its color. Opacity, not
+   display: the code keeps its space, so the row does not shift, and screen
+   readers still read it */
+.color-palette__code {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.color-palette__color:hover .color-palette__code {
+  opacity: 1;
+}
+
+/* Phones: the facts stack, each term above its value; smaller circles keep
+   a five-color palette on one row */
 @media (max-width: 40rem) {
+  .color-palette {
+    gap: var(--space-2);
+  }
+
+  .color-palette__swatch {
+    width: 2rem;
+    height: 2rem;
+  }
+
   .art-piece-details,
   .comments {
     padding: var(--space-3);
@@ -1133,18 +1184,4 @@ main {
   width: 100%;
   max-height: 32rem;
   object-fit: contain;
-}
-
-.palette {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0;
-  list-style: none;
-}
-
-.palette li {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  border: 1px solid #0003;
 }

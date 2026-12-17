@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import ArtPieceDetails from "./ArtPieceDetails";
@@ -112,4 +112,35 @@ test("marks the card of a favorite, for its highlight", () => {
   expect(screen.getByRole("article")).toHaveClass(
     "art-piece-details--favorite"
   );
+});
+
+test("displays the color palette of the art piece", () => {
+  render(
+    <ArtPieceDetails
+      artPiece={{ ...artPiece, colors: ["#1B2A3C", "#C9B79C"] }}
+      isFavorite={false}
+      onToggleFavorite={vi.fn()}
+    />
+  );
+
+  const palette = screen.getByRole("list", { name: "Color palette" });
+  expect(
+    within(palette)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent)
+  ).toEqual(["#1B2A3C", "#C9B79C"]);
+});
+
+test("displays no color palette for an art piece without colors", () => {
+  render(
+    <ArtPieceDetails
+      artPiece={artPiece}
+      isFavorite={false}
+      onToggleFavorite={vi.fn()}
+    />
+  );
+
+  expect(
+    screen.queryByRole("list", { name: "Color palette" })
+  ).not.toBeInTheDocument();
 });
