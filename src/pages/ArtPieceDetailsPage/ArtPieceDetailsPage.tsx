@@ -3,19 +3,22 @@ import { useParams } from "react-router";
 
 import ArtPieceDetails from "../../components/ArtPieceDetails/ArtPieceDetails";
 import BackButton from "../../components/BackButton/BackButton";
+import Comments from "../../components/Comments/Comments";
 import type { ArtPiece, ArtPieceInfo } from "../../types";
-import { isFavorite } from "../../utils/artPiecesInfo";
+import { getComments, isFavorite } from "../../utils/artPiecesInfo";
 
 type ArtPieceDetailsPageProps = {
   artPieces: ArtPiece[];
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
+  onAddComment: (slug: string, text: string) => void;
 };
 
 export default function ArtPieceDetailsPage({
   artPieces,
   artPiecesInfo,
   onToggleFavorite,
+  onAddComment,
 }: ArtPieceDetailsPageProps) {
   const { slug } = useParams();
   const artPiece = artPieces.find((piece) => piece.slug === slug);
@@ -43,6 +46,12 @@ export default function ArtPieceDetailsPage({
             <h1 className="art-piece-details__title">{artPiece.name}</h1>
           </header>
         }
+      />
+      {/* Part of the page, not of the art piece's card. The page binds the
+          slug, so the comments never see one. */}
+      <Comments
+        comments={getComments(artPiecesInfo, artPiece.slug)}
+        onAddComment={(text) => onAddComment(artPiece.slug, text)}
       />
     </section>
   );

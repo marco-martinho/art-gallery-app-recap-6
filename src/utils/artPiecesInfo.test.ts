@@ -1,5 +1,10 @@
-import { isFavorite, toggleFavorite } from "./artPiecesInfo";
-import type { ArtPieceInfo } from "../types";
+import {
+  addComment,
+  getComments,
+  isFavorite,
+  toggleFavorite,
+} from "./artPiecesInfo";
+import type { ArtPieceComment, ArtPieceInfo } from "../types";
 
 test("an art piece without an entry is not a favorite", () => {
   expect(isFavorite([], "the-harvesters")).toBe(false);
@@ -54,4 +59,113 @@ test("does not change the given list or its entries", () => {
   expect(result).not.toBe(artPiecesInfo);
   expect(artPiecesInfo).toEqual([{ slug: "the-harvesters", isFavorite: true }]);
   expect(entry.isFavorite).toBe(true);
+});
+
+const firstComment: ArtPieceComment = {
+  id: "c1",
+  text: "I love this piece!",
+  date: "2026-12-17T14:05:09.123Z",
+};
+
+const secondComment: ArtPieceComment = {
+  id: "c2",
+  text: "The light on the wheat",
+  date: "2026-12-17T14:12:40.456Z",
+};
+
+test("an art piece without an entry has no comments", () => {
+  expect(getComments([], "the-harvesters")).toEqual([]);
+});
+
+test("an entry without comments has no comments", () => {
+  expect(
+    getComments(
+      [{ slug: "the-harvesters", isFavorite: true }],
+      "the-harvesters"
+    )
+  ).toEqual([]);
+});
+
+test("reads only the comments of the art piece with the slug", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: false, comments: [firstComment] },
+    { slug: "rough-waves", isFavorite: false, comments: [secondComment] },
+  ];
+
+  expect(getComments(artPiecesInfo, "rough-waves")).toEqual([secondComment]);
+});
+
+test("commenting on an art piece without an entry adds one that is no favorite", () => {
+  expect(addComment([], "the-harvesters", firstComment)).toEqual([
+    { slug: "the-harvesters", isFavorite: false, comments: [firstComment] },
+  ]);
+});
+
+test("puts a new comment first and keeps the favorite status", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: true, comments: [firstComment] },
+  ];
+
+  expect(addComment(artPiecesInfo, "the-harvesters", secondComment)).toEqual([
+    {
+      slug: "the-harvesters",
+      isFavorite: true,
+      comments: [secondComment, firstComment],
+    },
+  ]);
+});
+
+test("gives an entry without comments its first comment", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: true },
+  ];
+
+  expect(addComment(artPiecesInfo, "the-harvesters", firstComment)).toEqual([
+    { slug: "the-harvesters", isFavorite: true, comments: [firstComment] },
+  ]);
+});
+
+test("adds a comment only to the art piece with the slug", () => {
+  const other: ArtPieceInfo = {
+    slug: "rough-waves",
+    isFavorite: true,
+    comments: [secondComment],
+  };
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: false },
+    other,
+  ];
+
+  const result = addComment(artPiecesInfo, "the-harvesters", firstComment);
+
+  expect(result[1]).toBe(other);
+  expect(getComments(result, "rough-waves")).toEqual([secondComment]);
+  expect(getComments(result, "the-harvesters")).toEqual([firstComment]);
+});
+
+test("does not change the given list, its entries or their comments", () => {
+  const comments = [firstComment];
+  const entry: ArtPieceInfo = {
+    slug: "the-harvesters",
+    isFavorite: false,
+    comments,
+  };
+  const artPiecesInfo = [entry];
+
+  const result = addComment(artPiecesInfo, "the-harvesters", secondComment);
+
+  expect(result).not.toBe(artPiecesInfo);
+  expect(artPiecesInfo).toEqual([entry]);
+  expect(entry.comments).toBe(comments);
+  expect(comments).toEqual([firstComment]);
+});
+
+test("toggling a favorite keeps the comments of the art piece", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: false, comments: [firstComment] },
+  ];
+
+  const result = toggleFavorite(artPiecesInfo, "the-harvesters");
+
+  expect(getComments(result, "the-harvesters")).toEqual([firstComment]);
 });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Link,
@@ -49,6 +49,7 @@ function renderDetailsPage(entries: InitialEntry[]) {
               artPieces={artPieces}
               artPiecesInfo={[]}
               onToggleFavorite={vi.fn()}
+              onAddComment={vi.fn()}
             />
           }
         />
@@ -190,6 +191,7 @@ test("shows the favorite status of the art piece and toggles it by slug", async 
               artPieces={artPieces}
               artPiecesInfo={artPiecesInfo}
               onToggleFavorite={onToggleFavorite}
+              onAddComment={vi.fn()}
             />
           }
         />
@@ -204,4 +206,85 @@ test("shows the favorite status of the art piece and toggles it by slug", async 
 
   await user.click(button);
   expect(onToggleFavorite).toHaveBeenCalledWith("the-harvesters");
+});
+
+function renderWithComments(
+  artPiecesInfo: ArtPieceInfo[],
+  onAddComment = vi.fn()
+) {
+  render(
+    <MemoryRouter initialEntries={["/art-pieces/the-harvesters"]}>
+      <Routes>
+        <Route
+          path="/art-pieces/:slug"
+          element={
+            <ArtPieceDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={artPiecesInfo}
+              onToggleFavorite={vi.fn()}
+              onAddComment={onAddComment}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+  return onAddComment;
+}
+
+test("shows the Comments section below the art piece", () => {
+  renderWithComments([]);
+
+  const comments = screen.getByRole("region", { name: "Comments" });
+  const card = screen.getByRole("article");
+  expect(
+    card.compareDocumentPosition(comments) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(within(comments).getByText("No comments yet.")).toBeInTheDocument();
+});
+
+test("shows only the comments of the art piece in the URL", () => {
+  renderWithComments([
+    {
+      slug: "the-harvesters",
+      isFavorite: false,
+      comments: [
+        { id: "c1", text: "Golden fields", date: "2026-12-17T14:05:00.000Z" },
+      ],
+    },
+    {
+      slug: "rough-waves",
+      isFavorite: false,
+      comments: [
+        { id: "c2", text: "Wild water", date: "2026-12-17T14:10:00.000Z" },
+      ],
+    },
+  ]);
+
+  const comments = screen.getByRole("region", { name: "Comments" });
+  expect(within(comments).getByText("Golden fields")).toBeInTheDocument();
+  expect(within(comments).queryByText("Wild water")).not.toBeInTheDocument();
+});
+
+test("adds a comment to the art piece in the URL", async () => {
+  const user = userEvent.setup();
+  const onAddComment = renderWithComments([]);
+
+  await user.type(
+    screen.getByRole("textbox", { name: "Add comment" }),
+    "Golden fields"
+  );
+  await user.click(screen.getByRole("button", { name: "Send" }));
+
+  expect(onAddComment).toHaveBeenCalledTimes(1);
+  expect(onAddComment).toHaveBeenCalledWith("the-harvesters", "Golden fields");
+});
+
+test("shows no comment section for an unknown slug", () => {
+  renderDetailsPage(["/art-pieces/unknown"]);
+
+  expect(
+    screen.queryByRole("region", { name: "Comments" })
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });

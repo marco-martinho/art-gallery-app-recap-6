@@ -12,8 +12,8 @@ import EpochPage from "./pages/EpochPage/EpochPage";
 import FavoritesPage from "./pages/FavoritesPage/FavoritesPage";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
 import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
-import type { ArtPiece, ArtPieceInfo } from "./types";
-import { toggleFavorite } from "./utils/artPiecesInfo";
+import type { ArtPiece, ArtPieceComment, ArtPieceInfo } from "./types";
+import { addComment, toggleFavorite } from "./utils/artPiecesInfo";
 
 const ART_API_URL = "https://example-apis.vercel.app/api/art";
 
@@ -22,6 +22,7 @@ type AppContentProps = {
   error: Error | undefined;
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
+  onAddComment: (slug: string, text: string) => void;
   spotlightSlug: string | undefined;
   onSpotlightPick: (slug: string) => void;
 };
@@ -31,6 +32,7 @@ function AppContent({
   error,
   artPiecesInfo,
   onToggleFavorite,
+  onAddComment,
   spotlightSlug,
   onSpotlightPick,
 }: AppContentProps) {
@@ -73,7 +75,12 @@ function AppContent({
       <Route
         path="/art-pieces/:slug"
         element={
-          <ArtPieceDetailsPage artPieces={artPieces} {...favoriteProps} />
+          // The only page with comments
+          <ArtPieceDetailsPage
+            artPieces={artPieces}
+            {...favoriteProps}
+            onAddComment={onAddComment}
+          />
         }
       />
       <Route path="/epoch" element={<EpochPage artPieces={artPieces} />} />
@@ -106,6 +113,18 @@ export default function App() {
     setArtPiecesInfo((current) => toggleFavorite(current, slug));
   }
 
+  // The id and the date are set here, when the comment is sent; the form
+  // only knows the text
+  function handleAddComment(slug: string, text: string) {
+    const comment: ArtPieceComment = {
+      // Unique even for two comments with the same text in the same millisecond
+      id: crypto.randomUUID(),
+      text,
+      date: new Date().toISOString(),
+    };
+    setArtPiecesInfo((current) => addComment(current, slug, comment));
+  }
+
   return (
     <>
       <header className="site-header">
@@ -124,6 +143,7 @@ export default function App() {
           error={error}
           artPiecesInfo={artPiecesInfo}
           onToggleFavorite={handleToggleFavorite}
+          onAddComment={handleAddComment}
           spotlightSlug={spotlightSlug}
           onSpotlightPick={setSpotlightSlug}
         />

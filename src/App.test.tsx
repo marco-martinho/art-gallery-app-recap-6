@@ -591,3 +591,161 @@ test("leaves out an art piece unmarked on its details page after Back to Favorit
   ).toBeInTheDocument();
   expect(getListTitles()).toEqual(["The Harvesters"]);
 });
+
+// The comment tests set the clock; only Date is faked, so user-event's
+// timers keep running
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function setClock(isoDate: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(isoDate));
+}
+
+// The format the details page shows, in the test's own locale and time zone
+function formatCommentDate(isoDate: string) {
+  return new Date(isoDate).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function getCommentsRegion() {
+  return screen.getByRole("region", { name: "Comments" });
+}
+
+function getCommentTexts() {
+  return within(getCommentsRegion())
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector("p")?.textContent);
+}
+
+async function writeComment(
+  user: ReturnType<typeof userEvent.setup>,
+  text: string
+) {
+  const field = screen.getByRole("textbox", { name: "Add comment" });
+  if (text) {
+    await user.type(field, text);
+  }
+  await user.click(screen.getByRole("button", { name: "Send" }));
+}
+
+test("adds a comment on the details page, with its date and time", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+  expect(
+    within(getCommentsRegion()).getByText("No comments yet.")
+  ).toBeInTheDocument();
+
+  setClock("2026-12-17T14:05:00.000Z");
+  await writeComment(user, "Golden fields");
+
+  const item = within(getCommentsRegion()).getByRole("listitem");
+  expect(item).toHaveTextContent("Golden fields");
+  const time = item.querySelector("time");
+  expect(time).toHaveAttribute("datetime", "2026-12-17T14:05:00.000Z");
+  expect(time).toHaveTextContent(formatCommentDate("2026-12-17T14:05:00.000Z"));
+  expect(screen.getByRole("textbox", { name: "Add comment" })).toHaveValue("");
+  expect(screen.getByRole("status")).toHaveTextContent("Comment added");
+});
+
+test("keeps the comments of each art piece apart, also after going back", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await user.click(
+    await screen.findByRole("heading", { name: "The Harvesters" })
+  );
+  await writeComment(user, "Golden fields");
+  await user.click(screen.getByRole("button", { name: "Back" }));
+
+  await user.click(screen.getByRole("heading", { name: "Rough Waves" }));
+  expect(
+    within(getCommentsRegion()).getByText("No comments yet.")
+  ).toBeInTheDocument();
+  await writeComment(user, "Wild water");
+  expect(getCommentTexts()).toEqual(["Wild water"]);
+  await user.click(screen.getByRole("button", { name: "Back" }));
+
+  await user.click(screen.getByRole("heading", { name: "The Harvesters" }));
+  expect(getCommentTexts()).toEqual(["Golden fields"]);
+});
+
+test("shows the newest comment first", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  setClock("2026-12-17T14:05:00.000Z");
+  await writeComment(user, "First thought");
+  vi.setSystemTime(new Date("2026-12-17T14:12:00.000Z"));
+  await writeComment(user, "Second thought");
+
+  expect(getCommentTexts()).toEqual(["Second thought", "First thought"]);
+});
+
+test("keeps two comments with the same text and time as two entries", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  setClock("2026-12-17T14:05:00.000Z");
+  await writeComment(user, "Wow");
+  await writeComment(user, "Wow");
+
+  expect(getCommentTexts()).toEqual(["Wow", "Wow"]);
+});
+
+test.each([
+  { content: "an empty comment", text: "" },
+  { content: "a comment of only spaces", text: "   " },
+])("does not add $content and shows a message", async ({ text }) => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  await writeComment(user, text);
+
+  expect(
+    within(getCommentsRegion()).getByText("No comments yet.")
+  ).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Please write a comment first."
+  );
+
+  await user.type(screen.getByRole("textbox", { name: "Add comment" }), "G");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("commenting does not mark a favorite, and toggling one keeps the comments", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  await writeComment(user, "Golden fields");
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(getFavoriteButton("The Harvesters"));
+  await user.click(getFavoriteButton("The Harvesters"));
+  expect(getCommentTexts()).toEqual(["Golden fields"]);
+
+  await user.click(screen.getByRole("link", { name: "Favorites" }));
+  expect(screen.getByText("No favorites yet.")).toBeInTheDocument();
+});
