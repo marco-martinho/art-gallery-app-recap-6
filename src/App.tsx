@@ -1,7 +1,7 @@
 import "./styles.css";
 
 import { useEffect, useState } from "react";
-import { Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import useSWR from "swr";
 
 import Navigation from "./components/Navigation/Navigation";
@@ -29,6 +29,8 @@ type AppContentProps = {
   onAddComment: (slug: string, text: string) => void;
   spotlightSlug: string | undefined;
   onSpotlightPick: (slug: string) => void;
+  // Changes on every logo click, so the Spotlight picks anew even on "/"
+  spotlightRound: number;
 };
 
 function AppContent({
@@ -39,6 +41,7 @@ function AppContent({
   onAddComment,
   spotlightSlug,
   onSpotlightPick,
+  spotlightRound,
 }: AppContentProps) {
   if (error) {
     return (
@@ -65,6 +68,7 @@ function AppContent({
         path="/"
         element={
           <SpotlightPage
+            key={spotlightRound}
             artPieces={artPieces}
             {...favoriteProps}
             spotlightSlug={spotlightSlug}
@@ -119,6 +123,14 @@ export default function App() {
   // The Spotlight's piece, so Back from its details page shows it again.
   // It lasts for the session; a reload picks a new one.
   const [spotlightSlug, setSpotlightSlug] = useState<string>();
+  const [spotlightRound, setSpotlightRound] = useState(0);
+
+  // The logo opens the Spotlight with a new random piece: it forgets the
+  // remembered one, and the new key remounts the page if it is already shown
+  function handleLogoClick() {
+    setSpotlightSlug(undefined);
+    setSpotlightRound((round) => round + 1);
+  }
 
   function handleToggleFavorite(slug: string) {
     setArtPiecesInfo((current) => toggleFavorite(current, slug));
@@ -139,13 +151,15 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <img
-          className="site-header__logo"
-          src="/font2.png"
-          alt="Art Gallery"
-          width={1538}
-          height={225}
-        />
+        <Link to="/" className="site-header__home" onClick={handleLogoClick}>
+          <img
+            className="site-header__logo"
+            src="/font2.png"
+            alt="Art Gallery"
+            width={1538}
+            height={225}
+          />
+        </Link>
         <Navigation />
       </header>
       <main>
@@ -157,6 +171,7 @@ export default function App() {
           onAddComment={handleAddComment}
           spotlightSlug={spotlightSlug}
           onSpotlightPick={setSpotlightSlug}
+          spotlightRound={spotlightRound}
         />
       </main>
     </>

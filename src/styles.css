@@ -179,8 +179,19 @@ main {
   row-gap: var(--logo-gap);
 }
 
-.site-header__logo {
+/* The logo's link takes the logo's full row; only the logo is clickable */
+.site-header__home {
   grid-column: 1 / -1;
+  justify-self: start;
+  display: block;
+}
+
+.site-header__home:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.site-header__logo {
   display: block;
   width: clamp(27rem, 54vw, 45rem);
   max-width: 100%;

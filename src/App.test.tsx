@@ -270,6 +270,100 @@ test("displays the Art Gallery logo in the header on every page", () => {
   expect(logo).toHaveAttribute("height", "225");
 });
 
+// Not scoped to the banner: the pages' own <header>s count as banners too
+function getLogoLink() {
+  return screen.getByRole("link", { name: "Art Gallery" });
+}
+
+test("links the Art Gallery logo to the Spotlight page", () => {
+  vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+
+  renderApp("/art-pieces");
+
+  const link = getLogoLink();
+  expect(link).toHaveAttribute("href", "/");
+  expect(link).toContainElement(
+    screen.getByRole("img", { name: "Art Gallery" })
+  );
+});
+
+test.each([
+  { route: "/art-pieces", pageText: "Gallery" },
+  { route: "/epoch", pageText: "Epoch" },
+  { route: "/favorites", pageText: "Favorites" },
+  { route: "/art-pieces/the-harvesters", pageText: "The Harvesters" },
+  { route: "/does-not-exist", pageText: "Page not found" },
+])(
+  "shows the Spotlight page when the logo is clicked on $route",
+  async ({ route, pageText }) => {
+    const user = userEvent.setup();
+    mockFetchSuccess();
+
+    renderApp(route);
+    await screen.findByText(pageText, { selector: "h1, p" });
+    await user.click(getLogoLink());
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Spotlight" })
+    ).toBeInTheDocument();
+  }
+);
+
+test("picks a new random art piece when the logo is clicked on the Spotlight", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  expect(
+    await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toBeInTheDocument();
+
+  randomSpy.mockReturnValue(0);
+  await user.click(getLogoLink());
+
+  expect(
+    screen.getByRole("img", {
+      name: "The Harvesters by Pieter Bruegel the Elder",
+    })
+  ).toBeInTheDocument();
+});
+
+test("picks a new random art piece, not the remembered one, when the logo is clicked on another page", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" });
+  await user.click(screen.getByRole("link", { name: "Gallery" }));
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+
+  // The Spotlight link would bring back Rough Waves; the logo picks anew
+  randomSpy.mockReturnValue(0);
+  await user.click(getLogoLink());
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Spotlight" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("img", {
+      name: "The Harvesters by Pieter Bruegel the Elder",
+    })
+  ).toBeInTheDocument();
+});
+
+test("still shows the empty message when the logo is clicked with an empty collection", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess([]);
+
+  renderApp("/");
+  await screen.findByText("The collection is empty.");
+  await user.click(getLogoLink());
+
+  expect(screen.getByText("The collection is empty.")).toBeInTheDocument();
+});
+
 test("displays the details of an art piece on the route /art-pieces/:slug", async () => {
   mockFetchSuccess();
 
