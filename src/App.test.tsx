@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router";
 import { SWRConfig } from "swr";
 
 import App from "./App";
-import type { ArtPiece } from "./types";
+import type { ArtPiece, ArtPieceInfo } from "./types";
+import { ART_PIECES_INFO_STORAGE_KEY } from "./utils/artPiecesInfoStorage";
 
 const API_URL = "https://example-apis.vercel.app/api/art";
 
@@ -75,6 +76,8 @@ function renderApp(route: string) {
 }
 
 beforeEach(() => {
+  // Favorites and comments are saved: every test starts without saved data
+  localStorage.clear();
   // jsdom does not implement scrolling; the details page scrolls to the top
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
@@ -748,4 +751,127 @@ test("commenting does not mark a favorite, and toggling one keeps the comments",
 
   await user.click(screen.getByRole("link", { name: "Favorites" }));
   expect(screen.getByText("No favorites yet.")).toBeInTheDocument();
+});
+
+function getStoredArtPiecesInfo(): unknown {
+  return JSON.parse(
+    localStorage.getItem(ART_PIECES_INFO_STORAGE_KEY) ?? "null"
+  );
+}
+
+test("saves a favorite marked in the Gallery in the browser storage", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+  await user.click(getFavoriteButton("The Harvesters"));
+
+  expect(getStoredArtPiecesInfo()).toEqual([
+    { slug: "the-harvesters", isFavorite: true },
+  ]);
+});
+
+// A new render with a new SWR cache is what a browser reload does: the art
+// pieces are fetched again and only the saved information is kept
+test("keeps a favorite after a reload", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  const { unmount } = renderApp("/art-pieces");
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+  await user.click(getFavoriteButton("The Harvesters"));
+  unmount();
+
+  renderApp("/favorites");
+  await screen.findByRole("heading", { level: 1, name: "Favorites" });
+
+  expect(getListTitles()).toEqual(["The Harvesters"]);
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+});
+
+test("keeps a comment after a reload", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+
+  const { unmount } = renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+  setClock("2026-12-17T14:05:00.000Z");
+  await writeComment(user, "Golden fields");
+  unmount();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  const item = within(getCommentsRegion()).getByRole("listitem");
+  expect(item).toHaveTextContent("Golden fields");
+  expect(item.querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-17T14:05:00.000Z"
+  );
+});
+
+test("shows favorites and comments saved before the app starts", async () => {
+  const saved: ArtPieceInfo[] = [
+    {
+      slug: "the-harvesters",
+      isFavorite: true,
+      comments: [
+        {
+          id: "c1",
+          text: "Golden fields",
+          date: "2026-12-17T14:05:00.000Z",
+        },
+      ],
+    },
+  ];
+  localStorage.setItem(ART_PIECES_INFO_STORAGE_KEY, JSON.stringify(saved));
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(getCommentTexts()).toEqual(["Golden fields"]);
+});
+
+test("works without saved data", async () => {
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  expect(getFavoriteButton("Rough Waves")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+});
+
+test("works with malformed saved data and replaces it on the first change", async () => {
+  const user = userEvent.setup();
+  localStorage.setItem(ART_PIECES_INFO_STORAGE_KEY, "{not json");
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+  expect(getFavoriteButton("The Harvesters")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+
+  await user.click(getFavoriteButton("The Harvesters"));
+
+  expect(getStoredArtPiecesInfo()).toEqual([
+    { slug: "the-harvesters", isFavorite: true },
+  ]);
 });

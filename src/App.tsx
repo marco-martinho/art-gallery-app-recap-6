@@ -1,6 +1,6 @@
 import "./styles.css";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import useSWR from "swr";
 
@@ -14,6 +14,10 @@ import GalleryPage from "./pages/GalleryPage/GalleryPage";
 import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
 import type { ArtPiece, ArtPieceComment, ArtPieceInfo } from "./types";
 import { addComment, toggleFavorite } from "./utils/artPiecesInfo";
+import {
+  loadArtPiecesInfo,
+  saveArtPiecesInfo,
+} from "./utils/artPiecesInfoStorage";
 
 const ART_API_URL = "https://example-apis.vercel.app/api/art";
 
@@ -103,8 +107,15 @@ function AppContent({
 export default function App() {
   const { data, error } = useSWR<ArtPiece[], Error>(ART_API_URL, fetcher);
   // State shared by all routes lives here, above the Routes. The fetched art
-  // pieces stay unchanged; this list is linked to them by slug.
-  const [artPiecesInfo, setArtPiecesInfo] = useState<ArtPieceInfo[]>([]);
+  // pieces stay unchanged; this list is linked to them by slug. It is read
+  // from the browser storage once, on the first render, and saved there
+  // after every change, so it survives a reload.
+  const [artPiecesInfo, setArtPiecesInfo] =
+    useState<ArtPieceInfo[]>(loadArtPiecesInfo);
+
+  useEffect(() => {
+    saveArtPiecesInfo(artPiecesInfo);
+  }, [artPiecesInfo]);
   // The Spotlight's piece, so Back from its details page shows it again.
   // It lasts for the session; a reload picks a new one.
   const [spotlightSlug, setSpotlightSlug] = useState<string>();
