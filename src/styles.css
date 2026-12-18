@@ -88,6 +88,16 @@
   --card-text: #fff;
   --card-text-muted: rgb(255 255 255 / 0.72);
 
+  /* A comment's delete button (the X), square. The text beside it keeps this
+     width plus a gap free, so it never runs under the X. */
+  --comment-delete-size: 2rem;
+  /* The delete warning card. Comments.tsx reads these three to decide whether
+     the card fits right of the Comments card: the gap to it, its width and the
+     margin it keeps to the window's edge. Plain lengths (rem or px). */
+  --warning-gap: var(--space-3);
+  --warning-width: 15rem;
+  --warning-margin: var(--space-4);
+
   /* Header: the space between the logo and the subtitle line, and the height
      of a nav link, so the subtitle can be lifted onto the nav's line */
   --logo-gap: var(--space-6);
@@ -96,6 +106,13 @@
   /* Motion */
   --duration-base: 240ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Fingers need a larger target: the X grows to 44px, the heart's size */
+@media (pointer: coarse) {
+  :root {
+    --comment-delete-size: 2.75rem;
+  }
 }
 
 /* ==========================================================================
@@ -179,8 +196,19 @@ main {
   row-gap: var(--logo-gap);
 }
 
-.site-header__logo {
+/* The logo's link takes the logo's full row; only the logo is clickable */
+.site-header__home {
   grid-column: 1 / -1;
+  justify-self: start;
+  display: block;
+}
+
+.site-header__home:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.site-header__logo {
   display: block;
   width: clamp(27rem, 54vw, 45rem);
   max-width: 100%;
@@ -590,7 +618,8 @@ main {
 /* Small glass tiles, matching the cards (also the details page's Back) */
 .pager__button,
 .back-button,
-.comment-form__submit {
+.comment-form__submit,
+.comment__delete {
   position: relative;
   min-width: 3.5rem;
   padding: var(--space-2) var(--space-3);
@@ -612,8 +641,10 @@ main {
 
 /* The Back button is glass like the cards: the same blur behind it. No
    sheen: across a tile this small it would cover half the button and lighten
-   it, so the plain card black shows, as on most of a card's surface. */
-.back-button {
+   it, so the plain card black shows, as on most of a card's surface. The
+   comment's X is smaller still, so it is built the same way. */
+.back-button,
+.comment__delete {
   background: var(--card-black);
   -webkit-backdrop-filter: blur(6px) saturate(1.3);
   backdrop-filter: blur(6px) saturate(1.3);
@@ -621,7 +652,8 @@ main {
 
 .pager__button::after,
 .back-button::after,
-.comment-form__submit::after {
+.comment-form__submit::after,
+.comment__delete::after {
   content: "";
   position: absolute;
   inset: 3px;
@@ -631,25 +663,29 @@ main {
 
 /* Click: the inner frame turns white while pressed, as on the cards */
 .back-button::after,
-.comment-form__submit::after {
+.comment-form__submit::after,
+.comment__delete::after {
   transition: border-color var(--duration-base) var(--ease-out);
 }
 
 .back-button:active::after,
-.comment-form__submit:active::after {
+.comment-form__submit:active::after,
+.comment__delete:active::after {
   border-color: #fff;
 }
 
 .pager__button:hover,
 .back-button:hover,
-.comment-form__submit:hover {
+.comment-form__submit:hover,
+.comment__delete:hover {
   transform: translateY(-2px);
   box-shadow: var(--card-shadow-raised);
 }
 
 .pager__button:focus-visible,
 .back-button:focus-visible,
-.comment-form__submit:focus-visible {
+.comment-form__submit:focus-visible,
+.comment__delete:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -659,13 +695,16 @@ main {
   .back-button,
   .back-button::after,
   .comment-form__submit,
-  .comment-form__submit::after {
+  .comment-form__submit::after,
+  .comment__delete,
+  .comment__delete::after {
     transition: none;
   }
 
   .pager__button:hover,
   .back-button:hover,
-  .comment-form__submit:hover {
+  .comment-form__submit:hover,
+  .comment__delete:hover {
     transform: none;
   }
 }
@@ -872,6 +911,17 @@ main {
   margin: 0 0 var(--space-3);
 }
 
+/* Focus lands on the title after the last comment is deleted: the controls'
+   red ring when that came from the keyboard, none after a click */
+.comments__title:focus {
+  outline: none;
+}
+
+.comments__title:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .comments__list {
   margin: 0;
   padding: 0;
@@ -879,9 +929,18 @@ main {
 }
 
 /* Entries apart by the frames' thin black line; the first sits under the
-   title like a value under its label */
+   title like a value under its label. Positioned: the side warning card is
+   placed from the comment's edges. */
 .comment {
+  position: relative;
   padding: var(--space-3) 0;
+}
+
+/* Text and date, with the X in the top-right corner. Never shorter than the
+   X, so a one-line comment still holds it. */
+.comment__body {
+  position: relative;
+  min-height: var(--comment-delete-size);
 }
 
 .comment:first-child {
@@ -906,6 +965,12 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* The X's column stays free beside text and date, at every width */
+.comment__text,
+.comment__date {
+  padding-right: calc(var(--comment-delete-size) + var(--space-3));
+}
+
 /* The card titles' small type, in full white */
 .comment__date {
   display: block;
@@ -914,6 +979,84 @@ main {
   font-weight: var(--weight-small);
   line-height: 1.8;
   color: var(--card-text);
+}
+
+/* A square glass tile from the shared button rules, in the corner of the
+   comment's text. Only the X itself is sized here. */
+.comment__delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--comment-delete-size);
+  height: var(--comment-delete-size);
+  min-width: 0;
+  padding: 0;
+}
+
+/* Two thin strokes in the button's white */
+.comment__delete-icon {
+  width: 45%;
+  height: 45%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+
+/* The delete warning: a small glass card like the others (sheen, black,
+   blur, shadow, inner frame), with the type of the form's message. It only
+   shows, so it has no hover or click effect. */
+.comment__warning {
+  position: relative;
+  width: min(var(--warning-width), 100%);
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-large);
+  line-height: 1.7;
+  color: var(--card-text);
+  background: var(--card-sheen), var(--card-black);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
+}
+
+.comment__warning::after {
+  content: "";
+  position: absolute;
+  inset: var(--card-line-inset);
+  border: var(--card-line);
+  pointer-events: none;
+}
+
+/* Wide screens: right of the Comments card, level with the comment.
+   --warning-offset (set by Comments.tsx) is the distance from the comment's
+   right edge to the card's. Outside the card, so it covers nothing in it. */
+.comment__warning--side {
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--warning-offset, 0px) + var(--warning-gap));
+  z-index: 1;
+  width: var(--warning-width);
+}
+
+/* An invisible bridge over the gap between comment and card: the pointer
+   stays in the hover area on its way from the X to the card */
+.comment__warning--side::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  bottom: 0;
+  width: calc(var(--warning-offset, 0px) + var(--warning-gap));
+}
+
+/* Narrower screens: under the comment, right-aligned below the X, in the
+   flow. It pushes what follows down, so it never covers text or controls. */
+.comment__warning--below {
+  margin: var(--space-2) 0 0 auto;
 }
 
 /* Like the empty Epoch card */

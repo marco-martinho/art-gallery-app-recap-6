@@ -50,6 +50,7 @@ function renderDetailsPage(entries: InitialEntry[]) {
               artPiecesInfo={[]}
               onToggleFavorite={vi.fn()}
               onAddComment={vi.fn()}
+              onDeleteComment={vi.fn()}
             />
           }
         />
@@ -192,6 +193,7 @@ test("shows the favorite status of the art piece and toggles it by slug", async 
               artPiecesInfo={artPiecesInfo}
               onToggleFavorite={onToggleFavorite}
               onAddComment={vi.fn()}
+              onDeleteComment={vi.fn()}
             />
           }
         />
@@ -223,6 +225,7 @@ function renderWithComments(
               artPiecesInfo={artPiecesInfo}
               onToggleFavorite={vi.fn()}
               onAddComment={onAddComment}
+              onDeleteComment={vi.fn()}
             />
           }
         />
@@ -305,6 +308,7 @@ test("displays the color palette of the art piece in the URL", () => {
               artPiecesInfo={[]}
               onToggleFavorite={vi.fn()}
               onAddComment={vi.fn()}
+              onDeleteComment={vi.fn()}
             />
           }
         />
@@ -319,4 +323,47 @@ test("displays the color palette of the art piece in the URL", () => {
       .map((item) => item.textContent)
   ).toEqual(["#37412E", "#8D7332"]);
   expect(screen.queryByText("#718F98")).not.toBeInTheDocument();
+});
+
+test("deletes a comment of the art piece in the URL, by its id", async () => {
+  const user = userEvent.setup();
+  const onDeleteComment = vi.fn();
+  const date = "2026-12-17T14:05:00.000Z";
+  render(
+    <MemoryRouter initialEntries={["/art-pieces/the-harvesters"]}>
+      <Routes>
+        <Route
+          path="/art-pieces/:slug"
+          element={
+            <ArtPieceDetailsPage
+              artPieces={artPieces}
+              artPiecesInfo={[
+                {
+                  slug: "the-harvesters",
+                  isFavorite: false,
+                  comments: [{ id: "c1", text: "Golden fields", date }],
+                },
+                {
+                  slug: "rough-waves",
+                  isFavorite: false,
+                  comments: [{ id: "c2", text: "Wild water", date }],
+                },
+              ]}
+              onToggleFavorite={vi.fn()}
+              onAddComment={vi.fn()}
+              onDeleteComment={onDeleteComment}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  const comments = screen.getByRole("region", { name: "Comments" });
+  await user.click(
+    within(comments).getByRole("button", { name: /^Delete comment from/ })
+  );
+
+  expect(onDeleteComment).toHaveBeenCalledTimes(1);
+  expect(onDeleteComment).toHaveBeenCalledWith("the-harvesters", "c1");
 });

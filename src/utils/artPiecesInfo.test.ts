@@ -1,5 +1,6 @@
 import {
   addComment,
+  deleteComment,
   getComments,
   isFavorite,
   toggleFavorite,
@@ -168,4 +169,83 @@ test("toggling a favorite keeps the comments of the art piece", () => {
   const result = toggleFavorite(artPiecesInfo, "the-harvesters");
 
   expect(getComments(result, "the-harvesters")).toEqual([firstComment]);
+});
+
+test("deletes only the comment with the id, also when another has the same text and time", () => {
+  const twin: ArtPieceComment = { ...firstComment, id: "c1-twin" };
+  const artPiecesInfo: ArtPieceInfo[] = [
+    {
+      slug: "the-harvesters",
+      isFavorite: true,
+      comments: [secondComment, twin, firstComment],
+    },
+  ];
+
+  expect(deleteComment(artPiecesInfo, "the-harvesters", "c1-twin")).toEqual([
+    {
+      slug: "the-harvesters",
+      isFavorite: true,
+      comments: [secondComment, firstComment],
+    },
+  ]);
+});
+
+test("deletes a comment only from the art piece with the slug", () => {
+  const other: ArtPieceInfo = {
+    slug: "rough-waves",
+    isFavorite: false,
+    comments: [firstComment],
+  };
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: false, comments: [firstComment] },
+    other,
+  ];
+
+  const result = deleteComment(artPiecesInfo, "the-harvesters", "c1");
+
+  expect(getComments(result, "the-harvesters")).toEqual([]);
+  expect(result[1]).toBe(other);
+  expect(getComments(result, "rough-waves")).toEqual([firstComment]);
+});
+
+test("deleting the last comment leaves an empty list and keeps the entry", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: true, comments: [firstComment] },
+  ];
+
+  expect(deleteComment(artPiecesInfo, "the-harvesters", "c1")).toEqual([
+    { slug: "the-harvesters", isFavorite: true, comments: [] },
+  ]);
+});
+
+test("deleting an unknown comment or art piece changes nothing", () => {
+  const artPiecesInfo: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: false, comments: [firstComment] },
+    { slug: "rough-waves", isFavorite: true },
+  ];
+
+  expect(deleteComment(artPiecesInfo, "the-harvesters", "nope")).toEqual(
+    artPiecesInfo
+  );
+  expect(deleteComment(artPiecesInfo, "unknown", "c1")).toEqual(artPiecesInfo);
+  expect(deleteComment(artPiecesInfo, "rough-waves", "c1")).toEqual(
+    artPiecesInfo
+  );
+});
+
+test("deleting does not change the given list, its entries or their comments", () => {
+  const comments = [secondComment, firstComment];
+  const entry: ArtPieceInfo = {
+    slug: "the-harvesters",
+    isFavorite: false,
+    comments,
+  };
+  const artPiecesInfo = [entry];
+
+  const result = deleteComment(artPiecesInfo, "the-harvesters", "c1");
+
+  expect(result).not.toBe(artPiecesInfo);
+  expect(artPiecesInfo).toEqual([entry]);
+  expect(entry.comments).toBe(comments);
+  expect(comments).toEqual([secondComment, firstComment]);
 });

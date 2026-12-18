@@ -53,3 +53,22 @@ export function addComment(
       : info
   );
 }
+
+// Returns a new list: React state must not be changed in place.
+// The comment is found by its id, never by its position, so of two comments
+// with the same text only the one asked for goes. The last delete leaves an
+// empty list; the entry and its favorite status stay.
+export function deleteComment(
+  artPiecesInfo: ArtPieceInfo[],
+  slug: string,
+  commentId: string
+): ArtPieceInfo[] {
+  return artPiecesInfo.map((info) =>
+    info.slug === slug && info.comments
+      ? {
+          ...info,
+          comments: info.comments.filter((comment) => comment.id !== commentId),
+        }
+      : info
+  );
+}

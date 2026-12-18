@@ -270,6 +270,100 @@ test("displays the Art Gallery logo in the header on every page", () => {
   expect(logo).toHaveAttribute("height", "225");
 });
 
+// Not scoped to the banner: the pages' own <header>s count as banners too
+function getLogoLink() {
+  return screen.getByRole("link", { name: "Art Gallery" });
+}
+
+test("links the Art Gallery logo to the Spotlight page", () => {
+  vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+
+  renderApp("/art-pieces");
+
+  const link = getLogoLink();
+  expect(link).toHaveAttribute("href", "/");
+  expect(link).toContainElement(
+    screen.getByRole("img", { name: "Art Gallery" })
+  );
+});
+
+test.each([
+  { route: "/art-pieces", pageText: "Gallery" },
+  { route: "/epoch", pageText: "Epoch" },
+  { route: "/favorites", pageText: "Favorites" },
+  { route: "/art-pieces/the-harvesters", pageText: "The Harvesters" },
+  { route: "/does-not-exist", pageText: "Page not found" },
+])(
+  "shows the Spotlight page when the logo is clicked on $route",
+  async ({ route, pageText }) => {
+    const user = userEvent.setup();
+    mockFetchSuccess();
+
+    renderApp(route);
+    await screen.findByText(pageText, { selector: "h1, p" });
+    await user.click(getLogoLink());
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Spotlight" })
+    ).toBeInTheDocument();
+  }
+);
+
+test("picks a new random art piece when the logo is clicked on the Spotlight", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  expect(
+    await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" })
+  ).toBeInTheDocument();
+
+  randomSpy.mockReturnValue(0);
+  await user.click(getLogoLink());
+
+  expect(
+    screen.getByRole("img", {
+      name: "The Harvesters by Pieter Bruegel the Elder",
+    })
+  ).toBeInTheDocument();
+});
+
+test("picks a new random art piece, not the remembered one, when the logo is clicked on another page", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess();
+  const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+  renderApp("/");
+  await screen.findByRole("img", { name: "Rough Waves by Ogata Kōrin" });
+  await user.click(screen.getByRole("link", { name: "Gallery" }));
+  await screen.findByRole("heading", { level: 1, name: "Gallery" });
+
+  // The Spotlight link would bring back Rough Waves; the logo picks anew
+  randomSpy.mockReturnValue(0);
+  await user.click(getLogoLink());
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Spotlight" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("img", {
+      name: "The Harvesters by Pieter Bruegel the Elder",
+    })
+  ).toBeInTheDocument();
+});
+
+test("still shows the empty message when the logo is clicked with an empty collection", async () => {
+  const user = userEvent.setup();
+  mockFetchSuccess([]);
+
+  renderApp("/");
+  await screen.findByText("The collection is empty.");
+  await user.click(getLogoLink());
+
+  expect(screen.getByText("The collection is empty.")).toBeInTheDocument();
+});
+
 test("displays the details of an art piece on the route /art-pieces/:slug", async () => {
   mockFetchSuccess();
 
@@ -874,4 +968,106 @@ test("works with malformed saved data and replaces it on the first change", asyn
   expect(getStoredArtPiecesInfo()).toEqual([
     { slug: "the-harvesters", isFavorite: true },
   ]);
+});
+
+// Deleting comments: saved comments, so no comment has to be written first
+
+const harvestersComments = [
+  { id: "c3", text: "Third look", date: "2026-12-17T16:00:00.000Z" },
+  { id: "c2", text: "Second look", date: "2026-12-17T15:00:00.000Z" },
+  { id: "c1", text: "First look", date: "2026-12-17T14:00:00.000Z" },
+];
+
+const wavesComment = {
+  id: "w1",
+  text: "Wild water",
+  date: "2026-12-17T14:00:00.000Z",
+};
+
+function saveComments() {
+  const saved: ArtPieceInfo[] = [
+    { slug: "the-harvesters", isFavorite: true, comments: harvestersComments },
+    { slug: "rough-waves", isFavorite: false, comments: [wavesComment] },
+  ];
+  localStorage.setItem(ART_PIECES_INFO_STORAGE_KEY, JSON.stringify(saved));
+}
+
+function getDeleteButton(isoDate: string) {
+  return within(getCommentsRegion()).getByRole("button", {
+    name: `Delete comment from ${formatCommentDate(isoDate)}`,
+  });
+}
+
+test("deletes only the chosen comment and saves the change", async () => {
+  const user = userEvent.setup();
+  saveComments();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+  await user.click(getDeleteButton("2026-12-17T15:00:00.000Z"));
+
+  expect(getCommentTexts()).toEqual(["Third look", "First look"]);
+  expect(getStoredArtPiecesInfo()).toEqual([
+    {
+      slug: "the-harvesters",
+      isFavorite: true,
+      comments: [harvestersComments[0], harvestersComments[2]],
+    },
+    { slug: "rough-waves", isFavorite: false, comments: [wavesComment] },
+  ]);
+});
+
+test("keeps a deleted comment deleted after a reload", async () => {
+  const user = userEvent.setup();
+  saveComments();
+  mockFetchSuccess();
+
+  const { unmount } = renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+  await user.click(getDeleteButton("2026-12-17T16:00:00.000Z"));
+  unmount();
+
+  renderApp("/art-pieces/the-harvesters");
+  await screen.findByRole("heading", { level: 1, name: "The Harvesters" });
+
+  expect(getCommentTexts()).toEqual(["Second look", "First look"]);
+});
+
+test("leaves the comments of other art pieces when one is deleted", async () => {
+  const user = userEvent.setup();
+  saveComments();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces");
+  await user.click(
+    await screen.findByRole("heading", { name: "The Harvesters" })
+  );
+  await user.click(getDeleteButton("2026-12-17T14:00:00.000Z"));
+  await user.click(screen.getByRole("button", { name: "Back" }));
+
+  await user.click(screen.getByRole("heading", { name: "Rough Waves" }));
+  expect(getCommentTexts()).toEqual(["Wild water"]);
+});
+
+test("still shows the empty message and adds comments after the last one is deleted", async () => {
+  const user = userEvent.setup();
+  saveComments();
+  mockFetchSuccess();
+
+  renderApp("/art-pieces/rough-waves");
+  await screen.findByRole("heading", { level: 1, name: "Rough Waves" });
+  await user.click(getDeleteButton(wavesComment.date));
+
+  expect(
+    within(getCommentsRegion()).getByText("No comments yet.")
+  ).toBeInTheDocument();
+  expect(
+    within(getCommentsRegion()).queryByRole("button", {
+      name: /^Delete comment from/,
+    })
+  ).not.toBeInTheDocument();
+
+  await writeComment(user, "Calm again");
+  expect(getCommentTexts()).toEqual(["Calm again"]);
 });

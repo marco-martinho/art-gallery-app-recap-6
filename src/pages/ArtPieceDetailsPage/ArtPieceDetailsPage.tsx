@@ -12,6 +12,7 @@ type ArtPieceDetailsPageProps = {
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
   onAddComment: (slug: string, text: string) => void;
+  onDeleteComment: (slug: string, commentId: string) => void;
 };
 
 export default function ArtPieceDetailsPage({
@@ -19,6 +20,7 @@ export default function ArtPieceDetailsPage({
   artPiecesInfo,
   onToggleFavorite,
   onAddComment,
+  onDeleteComment,
 }: ArtPieceDetailsPageProps) {
   const { slug } = useParams();
   const artPiece = artPieces.find((piece) => piece.slug === slug);
@@ -52,6 +54,9 @@ export default function ArtPieceDetailsPage({
       <Comments
         comments={getComments(artPiecesInfo, artPiece.slug)}
         onAddComment={(text) => onAddComment(artPiece.slug, text)}
+        onDeleteComment={(commentId) =>
+          onDeleteComment(artPiece.slug, commentId)
+        }
       />
     </section>
   );
