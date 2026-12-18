@@ -13,7 +13,11 @@ import FavoritesPage from "./pages/FavoritesPage/FavoritesPage";
 import GalleryPage from "./pages/GalleryPage/GalleryPage";
 import SpotlightPage from "./pages/SpotlightPage/SpotlightPage";
 import type { ArtPiece, ArtPieceComment, ArtPieceInfo } from "./types";
-import { addComment, toggleFavorite } from "./utils/artPiecesInfo";
+import {
+  addComment,
+  deleteComment,
+  toggleFavorite,
+} from "./utils/artPiecesInfo";
 import {
   loadArtPiecesInfo,
   saveArtPiecesInfo,
@@ -27,6 +31,7 @@ type AppContentProps = {
   artPiecesInfo: ArtPieceInfo[];
   onToggleFavorite: (slug: string) => void;
   onAddComment: (slug: string, text: string) => void;
+  onDeleteComment: (slug: string, commentId: string) => void;
   spotlightSlug: string | undefined;
   onSpotlightPick: (slug: string) => void;
   // Changes on every logo click, so the Spotlight picks anew even on "/"
@@ -39,6 +44,7 @@ function AppContent({
   artPiecesInfo,
   onToggleFavorite,
   onAddComment,
+  onDeleteComment,
   spotlightSlug,
   onSpotlightPick,
   spotlightRound,
@@ -88,6 +94,7 @@ function AppContent({
             artPieces={artPieces}
             {...favoriteProps}
             onAddComment={onAddComment}
+            onDeleteComment={onDeleteComment}
           />
         }
       />
@@ -148,6 +155,11 @@ export default function App() {
     setArtPiecesInfo((current) => addComment(current, slug, comment));
   }
 
+  // Saved like every other change, so it stays deleted after a reload
+  function handleDeleteComment(slug: string, commentId: string) {
+    setArtPiecesInfo((current) => deleteComment(current, slug, commentId));
+  }
+
   return (
     <>
       <header className="site-header">
@@ -169,6 +181,7 @@ export default function App() {
           artPiecesInfo={artPiecesInfo}
           onToggleFavorite={handleToggleFavorite}
           onAddComment={handleAddComment}
+          onDeleteComment={handleDeleteComment}
           spotlightSlug={spotlightSlug}
           onSpotlightPick={setSpotlightSlug}
           spotlightRound={spotlightRound}
